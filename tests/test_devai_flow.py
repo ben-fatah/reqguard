@@ -195,3 +195,11 @@ def test_setup_payloads_are_least_privilege_and_use_the_exact_prompts():
         assert agent_node["data"]["prompt"] == "{{trigger.payload.message}}"
         assert agent_node["data"]["agentId"] == flow["id"] == f"reqguard-{name}"
         assert flow["workingDirectory"].endswith("reqguard-sandbox")
+
+
+def test_devai_calls_never_go_through_a_proxy(monkeypatch):
+    """A VPN's system proxy (seen: Privoxy) answers 500 for 127.0.0.1, so DevAI traffic must bypass it."""
+    monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:9")
+    monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:9")
+    assert DevAIFlowClient()._http.trust_env is False
+    assert devai.DevAI(DevAIFlowClient()).http.trust_env is False

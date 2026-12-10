@@ -165,7 +165,7 @@ No new AI tool was used at runtime. The Guidelines agent runs like the other age
 
 ### 9.3 What we verified
 
-- **Tests:** `python -m pytest -q` passed with 148 tests (121 before). `ruff check .` passed.
+- **Tests:** `python -m pytest -q` passed with 149 tests (121 before). `ruff check .` passed.
 - **End-to-end over HTTP** against a local uvicorn server with the mock model:
   - A reviewer and an engineer signed up.
   - The engineer created a project with guidelines and the reviewer assigned.
@@ -174,7 +174,16 @@ No new AI tool was used at runtime. The Guidelines agent runs like the other age
   - After sign-out, `/api/auth/me` returned 401.
 - **Screens checked in headless Chrome:** the landing page, sign-up, the engineer's New review and project pages, and the reviewer's project list and project page.
 - **Expected demo result** recomputed for the README: the README SRS with the example guidelines gives score 57, "High risk", 21 rule findings (8 from guidelines). Without guidelines it still gives 69 with 13.
-- **Not verified:** a real run of the Guidelines agent through DevAI. `python -m reqguard.devai setup` was not run because DevAI Desktop was closed. _Run `setup`, `check` and one real review, then record the result here._
+- **DevAI deployment:** `python -m reqguard.devai setup` reported "9/9 agents, 9/9 flows - all current", with an empty sandbox. Model (global DevAI setting): `anthropic/claude-haiku-4.5`.
+- **Real run through DevAI** (VPN on) of the README SRS with the example guidelines (`python -m reqguard review … --guidelines …`):
+  - 39 s, no errors; 7 agent calls (Extractor, four specialists, Guidelines, Judge), one each, on `anthropic/claude-haiku-4.5`.
+  - 10 requirements, none dropped. Score 57, "High risk", 21 rule findings (8 from guidelines), the same as the mock, as ADR-005 requires.
+  - The AI enriched all 8 G-findings with rewrites and added 2 guideline findings the G-checks cannot express:
+    - "Users", against "Do not use the word 'user'". G1 matches whole words only, so the plural was missed.
+    - A missing measurable target, against guideline 5.
+  - Observed AI quality for the reviewer to judge (not changed):
+    - The rewrite for "Passwords shall be saved." ("The system shall save passwords.") complies with the opening guideline but still states no hashing.
+    - The rewrite for REQ-08 keeps two actions in one requirement, which rule R4 flags.
 
 ### 9.4 Errors, rejections and changes
 
@@ -185,6 +194,7 @@ No new AI tool was used at runtime. The Guidelines agent runs like the other age
 | E-7 | The landing page's example finding showed rule R1 as "high"; the code gives R1 "medium". "17 deterministic rules" was also stated before it was checked | Checked against `rules/non_functional.py` and a count of the rule IDs in `rules/` (17) | Example corrected to medium with R1's real message; the count of 17 confirmed |
 | E-8 | Reviewers were listed by time added, so two reviewers added in the same second came back in name order | `test_engineer_assigns_and_removes_a_reviewer` failed | Ordered by insertion (`rowid`) |
 | E-9 | When signed out, the nav and Sign out button were still visible (CSS `display:flex` overrode the `hidden` attribute). The page also stayed blank while Google Fonts could not be reached, because the font stylesheet blocked the script | Headless Chrome screenshot of the sign-up page | `[hidden]{display:none!important}`; fonts load without blocking. Both affect real users on networks that block Google |
+| E-10 | **Pre-existing, found in the DevAI run:** with the VPN on, every DevAI call failed with HTTP 500. The VPN sets a macOS system proxy (Privoxy on 127.0.0.1); httpx follows system proxies, so calls to the local DevAI went through Privoxy, which answered "500 Internal Privoxy Error". Before that, with the VPN off, DevAI could not reach its model at all (connect timeout, so the agent replied empty) | `devai ping` failed; the same request with `trust_env=False` got 200 and 202 from DevAI | The DevAI clients (`llm/devai_flow.py`, `devai.py`) now ignore proxy settings, since DevAI is always local; covered by `test_devai_calls_never_go_through_a_proxy`. The OpenAI-compatible client still follows proxies |
 | C-1 | **Found while working, pre-existing:** the upload endpoint ran a whole review on the server's event loop, blocking every other request for up to a minute | Code review while adding accounts; it matters once several users share the Render server | The review now runs in a worker thread |
 
 ### 9.5 Provenance, data and cost
@@ -193,7 +203,7 @@ No new AI tool was used at runtime. The Guidelines agent runs like the other age
 - Only synthetic data was used: the example SRS, the example "ACME" guidelines, and test accounts (`amal`, `omar_r`, `sara.eng`, `khalid_rev`) in throw-away local databases.
 - No secrets were added. Render keys are set in Render's environment (`sync: false`), never in the repository.
 - No new runtime dependency. Password hashing uses `hashlib.scrypt` from the standard library.
-- Cost: no model calls were made during this work (mock model only). DevAI usage page: _fill after the real run in 9.3_.
+- Cost: development used the mock model only. Real model calls: one `devai ping` and the one review in 9.3 (7 calls), both on synthetic data. DevAI usage page: _fill_.
 
 ### 9.6 Individual ownership
 

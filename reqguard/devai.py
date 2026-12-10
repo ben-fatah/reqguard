@@ -86,7 +86,7 @@ def flow_body(name: str) -> dict:
 class DevAI:
     def __init__(self, client: DevAIFlowClient):
         self.flow_url, self.host_url = client.base_url, client.host_url
-        self.http = httpx.Client(timeout=30.0)
+        self.http = httpx.Client(timeout=30.0, trust_env=False)   # local DevAI: never via a proxy
 
     def agent_ids(self) -> set[str]:
         resp = self.http.get(self.host_url + "/api/agents")

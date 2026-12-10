@@ -77,7 +77,9 @@ class DevAIFlowClient:
         self.timeout = timeout
         self.poll_interval = poll_interval
         self._sleep = sleep
-        self._http = httpx.Client(timeout=15.0, transport=transport)
+        # DevAI always runs on this machine. trust_env=False ignores HTTP(S)_PROXY and the macOS
+        # system proxy: a VPN that sets one (e.g. Privoxy) otherwise answers 500 for 127.0.0.1.
+        self._http = httpx.Client(timeout=15.0, transport=transport, trust_env=False)
         self._model: str | None = None
         self._lock = threading.Lock()
         self._prompt_checked: set[str] = set()

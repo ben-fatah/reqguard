@@ -21,7 +21,7 @@ A multi-agent requirements review crew. An engineer gives it an SRS (or just a p
 python -m venv .venv
 .venv\Scripts\activate             # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest -q                # 148 tests, offline, about 5 s
+python -m pytest -q                # 149 tests, offline, about 5 s
 ```
 
 **2. Put the 9 agents into your DevAI** (skip this step to run offline)
@@ -62,7 +62,7 @@ Expected with the example guidelines: **score 57, "High risk", 21 rule findings,
 
 Then in window 1 (reviewer), open the project under **Assigned to me**, accept, edit or reject each finding, press **Generate tests**, and **Export report**. Either account can export once every finding is decided; the report names the engineer, the reviewers and the guidelines used.
 
-If you see "DevAI returned an empty reply", DevAI cannot reach its model: check the network or VPN and the DevAI sign-in.
+If you see "DevAI returned an empty reply", DevAI cannot reach its model: check the network or VPN and the DevAI sign-in. ReqGuard talks to DevAI directly and ignores proxy settings, so a VPN that sets a system proxy does not break the local calls.
 
 Full explanation of the design and code: [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md).
 
@@ -93,7 +93,7 @@ python -m reqguard review benchmark/srs_inventory_v1.md
 python -m reqguard review benchmark/srs_inventory_v1.md --guidelines my-company-guidelines.md
 python -m reqguard idea "A mobile app for students to book study rooms" --guidelines my-company-guidelines.md
 python -m reqguard.bench          # rule precision / recall on the labelled benchmark
-python -m pytest -q               # 148 tests
+python -m pytest -q               # 149 tests
 ```
 
 Lint (dev only, not in `requirements.txt`): `pip install ruff`, then `ruff check .`
@@ -256,7 +256,7 @@ reqguard/
   report.py     Markdown export
   bench.py      precision/recall on the labelled benchmark
   web/          landing.html (the / page) and index.html (the /app single-page interface)
-tests/          148 pytest tests
+tests/          149 pytest tests
 render.yaml     Render Blueprint (hosting)
 benchmark/      synthetic SRS with planted defects + labels
 docs/           M1 documents (charter, requirements, ADRs, risks, cost model)
