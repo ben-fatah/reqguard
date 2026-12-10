@@ -1,7 +1,7 @@
-"""Deploy and check ReqGuard's eight agents in DevAI (running locally).
+"""Deploy and check ReqGuard's nine agents in DevAI (running locally).
 
-    python -m reqguard.devai setup   create/update the 8 DevAI agents and their 8 flows, then verify
-    python -m reqguard.devai check   list the 8 agents and 8 flows and whether each exists and is current
+    python -m reqguard.devai setup   create/update the 9 DevAI agents and their 9 flows, then verify
+    python -m reqguard.devai check   list the 9 agents and 9 flows and whether each exists and is current
     python -m reqguard.devai ping    run the extractor flow on one line and print the reply and duration
 
 Agent "reqguard-<name>": instructions = prompts/<name>.md + _shared.md (exactly what the Python
@@ -31,7 +31,7 @@ from .llm.devai_flow import (NOT_RUNNING, DevAIFlowClient, devai_home, devai_id,
 AGENTS = {   # ReqGuard agent name -> display label
     "idea_to_srs": "Idea-to-SRS", "extractor": "Extractor", "functional": "Functional",
     "non_functional": "Non-functional", "security": "Security", "consistency": "Consistency",
-    "judge": "Judge", "test_writer": "Test-writer",
+    "guidelines": "Guidelines", "judge": "Judge", "test_writer": "Test-writer",
 }
 PLACEHOLDER = "{{trigger.payload.message}}"
 ALLOWED_TOOLS = [{"name": t, "requireApproval": False} for t in ("read_file", "list_directory", "todo_read")]
@@ -139,7 +139,7 @@ def print_rows(rows: list[dict]) -> bool:
     for r in rows:
         print(f"{r['id']:<26} {yn(r['agent']):<6} {yn(r['prompt']):<15} {yn(r['flow']):<6} {yn(r['flow_ok']):<11}")
     ok = all(r["agent"] and r["prompt"] and r["flow"] and r["flow_ok"] for r in rows)
-    print(f"\n{sum(r['agent'] for r in rows)}/8 agents, {sum(r['flow'] for r in rows)}/8 flows",
+    print(f"\n{sum(r['agent'] for r in rows)}/{len(rows)} agents, {sum(r['flow'] for r in rows)}/{len(rows)} flows",
           "- all current" if ok else "- run `python -m reqguard.devai setup`")
     return ok
 
@@ -197,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
     load_env()
     p = argparse.ArgumentParser(prog="python -m reqguard.devai", description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("setup", help="create/update the 8 agents and 8 flows in DevAI")
+    sub.add_parser("setup", help=f"create/update the {len(AGENTS)} agents and {len(AGENTS)} flows in DevAI")
     sub.add_parser("check", help="show whether each agent and flow exists and is current")
     ping = sub.add_parser("ping", help="run the extractor flow on one line of text")
     ping.add_argument("text", nargs="?", default="REQ-1: The system shall let a librarian add a book.")

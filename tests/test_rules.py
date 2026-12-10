@@ -3,6 +3,7 @@ import pytest
 
 from reqguard.models import Requirement
 from reqguard.rules import consistency, functional, non_functional, security
+from reqguard.rules import guidelines as G
 
 
 def req(text, rid="REQ-01"):
@@ -114,3 +115,43 @@ def test_rules_are_deterministic():
     text = "Reports should load quickly and shall be highly available, etc."
     runs = [rule_ids(functional.check([req(text)]) + non_functional.check([req(text)])) for _ in range(5)]
     assert all(r == runs[0] for r in runs)
+
+
+# ---------- company guidelines (G1-G4) ----------
+
+GUIDE = ('# ACME guidelines\n'
+         '1. Every requirement must use "shall".\n'
+         '2. Do not use "user-friendly", "fast" or \'etc\'.\n'
+         "- Don't use vague words like \"quickly\".\n"
+         '3. A requirement must be at most 12 words.\n'
+         '4. Each requirement must start with "The system" or "A user".\n'
+         '5. Requirements are reviewed by the product owner.\n')
+
+
+def test_guideline_lines_become_rules():
+    rules = G.parse(GUIDE)
+    assert [(r.rule_id, r.line) for r in rules] == [("G2", 2), ("G1", 3), ("G1", 4), ("G3", 5), ("G4", 6)]
+    assert rules[1].terms == ("user-friendly", "fast", "etc")   # apostrophe in "Don't" is not a quote
+    assert rules[3].limit == 12 and rules[0].quote == 'Every requirement must use "shall".'
+
+
+def test_unrecognised_guidelines_give_no_rules():
+    assert G.parse("Requirements are reviewed weekly.\nUse plain English.") == []
+    assert G.parse("") == []
+
+
+def test_guideline_findings_one_per_rule_and_requirement():
+    reqs = [Requirement("REQ-01", "The system should respond quickly and be user-friendly for all users of the app.", 1),
+            Requirement("REQ-02", "Admins shall approve bookings.", 2),
+            Requirement("REQ-03", "The system shall export reports.", 3)]
+    got = {(f.req_id, f.rule_id): f for f in G.check(reqs, GUIDE)}
+    assert set(got) == {("REQ-01", "G1"), ("REQ-01", "G2"), ("REQ-01", "G3"), ("REQ-02", "G4")}
+    g1 = got[("REQ-01", "G1")]
+    assert '"quickly", "user-friendly"' in g1.problem and "line 3" in g1.problem and "line 4" in g1.problem
+    assert reqs[0].text[g1.span[0]:g1.span[1]] == "quickly"
+    assert got[("REQ-01", "G3")].severity == "low" and all(f.source == "rule" for f in got.values())
+
+
+def test_guideline_terms_match_whole_words_only():
+    reqs = [Requirement("REQ-01", "The system shall show breakfast menus.", 1)]
+    assert G.check(reqs, 'Do not use "fast".') == []

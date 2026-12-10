@@ -15,7 +15,7 @@ __all__ = ["DevAIFlowClient", "LLMClient", "LLMError", "LLMReply", "MockLLM", "O
 def get_client() -> LLMClient:
     """Pick the model from the environment. Default is the offline mock.
 
-    devai  -> the eight agents run as DevAI agents inside DevAI flows (REQGUARD_DEVAI_URL)
+    devai  -> the nine agents run as DevAI agents inside DevAI flows (REQGUARD_DEVAI_URL)
     openai -> any OpenAI-compatible chat API (REQGUARD_LLM_BASE_URL / _API_KEY / _MODEL)
     """
     mode = os.getenv("REQGUARD_LLM", "mock").lower()

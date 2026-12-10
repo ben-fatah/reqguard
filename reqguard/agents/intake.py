@@ -25,8 +25,9 @@ class IdeaToSRSAgent(Agent):
             return ["every requirement needs non-empty text"]
         return []
 
-    def run(self, idea: str) -> str:
-        data = self.call(json.dumps({"idea": idea}))
+    def run(self, idea: str, guidelines: str | None = None) -> str:
+        message = {"idea": idea, "guidelines": guidelines} if guidelines else {"idea": idea}
+        data = self.call(json.dumps(message))
         title = str(data.get("title") or "Draft SRS").strip()
         lines = [f"# {title}", "", f"Generated from the idea: {idea.strip()}", ""]
         lines += [f"{i}. {str(r['text']).strip()}" for i, r in enumerate(data["requirements"][:MAX_REQUIREMENTS], 1)]
@@ -45,7 +46,12 @@ class ExtractorAgent(Agent):
             return ['every item needs a "text" field']
         return []
 
-    def run(self, document: str) -> tuple[list[Requirement], list[dict]]:
-        data = self.call("<document>\n" + document + "\n</document>")
+    def run(self, document: str, guidelines: str | None = None) -> tuple[list[Requirement], list[dict]]:
+        """The guidelines only help decide what counts as a requirement; text is still grounded
+        against the document alone, so nothing from the guidelines can become a requirement."""
+        message = "<document>\n" + document + "\n</document>"
+        if guidelines:
+            message = "<guidelines>\n" + guidelines + "\n</guidelines>\n" + message
+        data = self.call(message)
         candidates = data["requirements"][:MAX_REQUIREMENTS]
         return filter_grounded(candidates, document)

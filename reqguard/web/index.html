@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ReqGuard</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Fonts load without blocking: if Google Fonts is slow or blocked, the page still works with system fonts. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{
   --bg:#F3F5FA; --surface:#FFFFFF; --surface-2:#F7F8FC; --ink:#101828; --muted:#5B6782;
@@ -29,6 +31,7 @@
   --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px -6px rgba(0,0,0,.5);
   --shadow-lg:0 24px 60px -12px rgba(0,0,0,.7); color-scheme:dark}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{scroll-padding-top:150px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -56,7 +59,7 @@ nav a.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
 .seg button.on{background:var(--ink);color:var(--bg)}
 @media (max-width:760px){.bar{gap:10px;height:auto;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}.pill{display:none}nav a span{display:none}}
 
-main{padding:28px 0 90px}
+main.wrap{padding-top:28px;padding-bottom:90px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--shadow)}
 .card h3{font-size:16px;margin-bottom:12px}
 .eyebrow{font:600 11.5px var(--f-mono);text-transform:uppercase;letter-spacing:.09em;color:var(--accent)}
@@ -252,21 +255,89 @@ details summary{cursor:pointer;font-weight:700}
 .modal{position:fixed;inset:0;background:rgba(8,12,24,.6);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:20;padding:20px;animation:fade .15s}
 @keyframes fade{from{opacity:0}}
 .modal .card{width:min(880px,100%);max-height:86vh;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow-lg)}
+/* auth */
+.auth{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:40px;align-items:center;min-height:calc(100vh - 220px);padding-top:12px}
+@media (max-width:900px){.auth{grid-template-columns:1fr;gap:24px}.auth-side .ticks{display:none}}
+.auth-side h1{font-size:clamp(30px,4.4vw,48px);margin:10px 0 14px;max-width:16ch}
+.auth-side p{color:var(--muted);font-size:17px;max-width:46ch;margin:0}
+.ticks{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:12px}
+.ticks li{display:flex;gap:10px;align-items:flex-start}
+.ticks li svg{color:var(--ok);margin-top:3px}
+.auth-card{display:grid;gap:16px;padding:26px}
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
+.switch a{display:block;text-align:center;padding:9px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14.5px;color:var(--muted)}
+.switch a.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.lbl{display:grid;gap:6px;font-weight:700;font-size:14px}
+.lbl input,.input{width:100%;padding:11px 13px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface-2);outline:none;font-weight:400;transition:border-color .15s,box-shadow .15s}
+.lbl input:focus,.input:focus{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 16%,transparent);background:var(--surface)}
+.lbl .hint{font-weight:400;font-size:12.5px;color:var(--muted)}
+fieldset.roles{border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+fieldset.roles legend{font-weight:700;font-size:14px;margin-bottom:6px;padding:0}
+.role-card{position:relative;display:grid;gap:4px;align-content:start;padding:14px;border-radius:14px;border:1.5px solid var(--line-strong);background:var(--surface-2);cursor:pointer;transition:border-color .15s,background .15s}
+.role-card:hover{border-color:var(--accent)}
+.role-card input{position:absolute;opacity:0;pointer-events:none}
+.role-card .rc-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--surface);color:var(--muted);border:1px solid var(--line);margin-bottom:4px}
+.role-card b{font-size:15px}
+.role-card span.d{font-size:12.5px;color:var(--muted);line-height:1.4}
+.role-card:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.role-card:has(input:checked) .rc-ic{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.role-card:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+@media (max-width:420px){fieldset.roles{grid-template-columns:1fr}}
+
+/* signed-in user */
+.who{display:flex;gap:10px;align-items:center}
+.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:800 14px var(--f-display);color:var(--accent-ink);background:linear-gradient(135deg,var(--accent),var(--accent-2));flex:none;text-transform:uppercase}
+.avatar.sm{width:28px;height:28px;font-size:12px}
+.avatar.rv{background:linear-gradient(135deg,#0E9F6E,#0891B2)}
+.who-t{display:grid;line-height:1.15}
+.who-t b{font-size:14px}
+.who-t span{font:600 11px var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+@media (max-width:760px){.who-t{display:none}}
+
+/* new-review steps */
+.stack{display:grid;gap:18px}
+.step-h{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.step-h .num{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;font:800 14px var(--f-display);background:var(--accent-soft);color:var(--accent)}
+.step-h h3{font-size:17px;margin:3px 0 2px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.step-h p{margin:0}
+.need{font:700 10.5px var(--f-mono);text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:6px;background:var(--high-soft);color:var(--high)}
+.field textarea.short{min-height:170px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.form-grid{grid-template-columns:1fr}}
+.tip{display:flex;gap:9px;align-items:flex-start;margin-top:10px;font-size:13px;color:var(--muted)}
+.tip code{font:12px var(--f-mono);background:var(--surface-2);border:1px solid var(--line);padding:1px 5px;border-radius:5px;color:var(--ink)}
+.tip svg{color:var(--accent);margin-top:1px}
+
+/* team & guideline cards */
+.people{display:grid;gap:8px}
+.person{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.person b{font-size:14px}
+.person .r{font:600 10.5px var(--f-mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.person .x{margin-left:auto;border:0;background:none;color:var(--muted);cursor:pointer;padding:4px;border-radius:8px;display:grid;place-items:center}
+.person .x:hover{color:var(--high);background:var(--high-soft)}
+.addrow{display:flex;gap:8px;margin-top:10px}
+.addrow .input{padding:8px 11px;font-size:14px}
+.gchecks{display:grid;gap:6px;margin:4px 0 10px}
+.gcheck{display:flex;gap:8px;align-items:baseline;font-size:13.5px}
+.gcheck .src{flex:none}
+.notice{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);font-size:14px;margin-bottom:12px}
+.notice svg{color:var(--accent);margin-top:2px}
 .modal pre{flex:1;overflow:auto;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:16px;font:13px/1.65 var(--f-mono);white-space:pre-wrap;margin:0}
 </style>
 </head>
 <body>
 <header><div class="wrap bar">
-  <a class="brand" href="#/new"><span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>ReqGuard</a>
-  <nav>
+  <a class="brand" href="/" title="ReqGuard home"><span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>ReqGuard</a>
+  <nav id="nav" hidden>
     <a href="#/new" id="nav-new"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>New review</span></a>
-    <a href="#/history" id="nav-history"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>History</span></a>
+    <a href="#/projects" id="nav-projects"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span id="nav-projects-t">Projects</span></a>
   </nav>
   <span class="spacer"></span>
   <span class="pill" id="llm-pill" title="Model used by the agents"><span class="dot"></span><span id="llm-name">model: …</span></span>
-  <div class="seg" role="group" aria-label="Your role">
-    <button type="button" data-role="engineer"><svg class="i" viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>Engineer</button>
-    <button type="button" data-role="reviewer"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Reviewer</button>
+  <div class="who" id="who" hidden>
+    <span class="avatar" id="who-av" aria-hidden="true"></span>
+    <div class="who-t"><b id="who-name"></b><span id="who-role"></span></div>
+    <button type="button" class="btn ghost" id="signout" title="Sign out"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span>Sign out</span></button>
   </div>
 </div></header>
 <main class="wrap" id="view"></main>
@@ -286,15 +357,24 @@ const SAMPLE = `# Student Room Booking — SRS (synthetic example)
 9. The system shall be highly available.
 10. The system shall display free rooms within 2 seconds for 95% of requests.`;
 
+const SAMPLE_GUIDELINES = `# ACME Software: requirement writing guidelines (synthetic example)
+
+1. Every requirement must use "shall".
+2. Do not use vague words such as "quickly", "user-friendly", "fast" or "etc".
+3. A requirement must be at most 25 words.
+4. Each requirement must start with "The system" or "A student".
+5. Every quality requirement states a measurable target with a number and a unit.
+6. Do not use the word "user"; name the actor (student, librarian, administrator).
+7. Every security requirement names the data it protects.`;
+
 const IDEAS = ["A mobile app for KSU students to book study rooms in the library",
   "A web portal for patients to book and cancel clinic appointments",
   "An inventory system for a small pharmacy with low-stock alerts"];
 
 const AGENT = {functional:"Functional", non_functional:"Non-functional", security:"Security", consistency:"Consistency",
-  extractor:"Extractor", idea_to_srs:"Idea-to-SRS", judge:"Judge", test_writer:"Test-writer"};
-const SPECIALISTS = ["functional","non_functional","security","consistency"];
-const state = {role: "engineer", run: null, filter: "all", open: {}};
-try { state.role = localStorage.getItem("rg-role") || "engineer"; } catch (e) {}
+  guidelines:"Guidelines", extractor:"Extractor", idea_to_srs:"Idea-to-SRS", judge:"Judge", test_writer:"Test-writer"};
+const SPECIALISTS = ["functional","non_functional","security","consistency","guidelines"];
+const state = {user: null, run: null, filter: "all", open: {}, draft: {}};
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -310,7 +390,12 @@ const ICONS = {
   spark:'<path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/>', search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
   scale:'<path d="M12 3v18M5 21h14M6 7h12"/><path d="M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z"/>', user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   flask:'<path d="M9 3h6M10 3v6L4.5 18.5A1.6 1.6 0 0 0 5.9 21h12.2a1.6 1.6 0 0 0 1.4-2.5L14 9V3"/>', layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
-  inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>'
+  inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>',
+  book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+  code:'<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>', review:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  users:'<circle cx="9" cy="8" r="4"/><path d="M1 21a8 8 0 0 1 16 0"/><path d="M17 4a4 4 0 0 1 0 8M23 21a8 8 0 0 0-5-7.4"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>', lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>'
 };
 const icon = (n, cls = "i") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
@@ -321,45 +406,112 @@ function toast(msg, kind = "err"){
 }
 
 async function api(path, opts = {}){
-  const headers = Object.assign({"X-Role": state.role}, opts.headers || {});
+  const headers = Object.assign({}, opts.headers || {});
   if (opts.json !== undefined){ headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(opts.json); }
-  const res = await fetch(path, {...opts, headers});
+  const res = await fetch(path, {...opts, headers, credentials: "same-origin"});
   const type = res.headers.get("content-type") || "";
   const data = type.includes("json") ? await res.json() : await res.text();
-  if (!res.ok) throw new Error((data && data.detail) ? (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail)) : `HTTP ${res.status}`);
+  if (res.status === 401 && state.user && !path.startsWith("/api/auth/")){
+    state.user = null; state.run = null; paintHeader(); go("#/login");   // session expired
+    throw new Error("Your session ended. Please sign in again.");
+  }
+  if (!res.ok) throw new Error((data && data.detail) ? (typeof data.detail === "string" ? data.detail : (data.detail[0] && data.detail[0].msg) || JSON.stringify(data.detail)) : `HTTP ${res.status}`);
   return data;
 }
 
-function setRole(r){
-  state.role = r;
-  try { localStorage.setItem("rg-role", r); } catch (e) {}
-  document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.role === r));
-  route();
+const isEng = () => state.user && state.user.role === "engineer";
+const home = () => isEng() ? "#/new" : "#/projects";
+function go(h){ if (location.hash === h) route(); else location.hash = h; }
+
+function paintHeader(){
+  const u = state.user;
+  $("#nav").hidden = !u; $("#who").hidden = !u;
+  if (!u) return;
+  $("#nav-new").hidden = u.role !== "engineer";
+  $("#nav-projects-t").textContent = u.role === "engineer" ? "My projects" : "Assigned to me";
+  $("#who-av").textContent = u.username.slice(0, 1);
+  $("#who-av").classList.toggle("rv", u.role === "reviewer");
+  $("#who-name").textContent = u.username;
+  $("#who-role").textContent = u.role;
 }
-document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => setRole(b.dataset.role)));
-function setNav(which){ ["new","history"].forEach(n => $("#nav-" + n).classList.toggle("on", n === which)); }
+$("#signout").addEventListener("click", async () => {
+  try { await api("/api/auth/logout", {method:"POST"}); } catch (e) {}
+  state.user = null; state.run = null; paintHeader(); toast("Signed out.", "ok"); go("#/login");
+});
+function setNav(which){ ["new","projects"].forEach(n => $("#nav-" + n).classList.toggle("on", n === which)); }
 
 const scoreColor = s => s >= 90 ? "var(--ok)" : s >= 70 ? "var(--med)" : "var(--high)";
 const scoreSoft = s => s >= 90 ? "var(--ok-soft)" : s >= 70 ? "var(--med-soft)" : "var(--high-soft)";
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const avatar = (name, role, cls = "sm") => `<span class="avatar ${cls} ${role === "reviewer" ? "rv" : ""}" aria-hidden="true">${esc(name.slice(0,1))}</span>`;
 
-/* ---------------- New review ---------------- */
+/* ---------------- Sign in / sign up ---------------- */
+function viewAuth(mode){
+  setNav(null);
+  const signup = mode === "signup";
+  const wanted = (location.hash.match(/role=(engineer|reviewer)/) || [])[1] || "engineer";
+  $("#view").innerHTML = `
+  <section class="auth">
+    <div class="auth-side">
+      <span class="eyebrow">${signup ? "Join ReqGuard" : "Welcome back"}</span>
+      <h1>${signup ? "Review requirements as a team." : "Sign in to your projects."}</h1>
+      <p>${signup ? "Pick your role. Engineers bring the SRS and their company's guidelines; reviewers have the final word on every finding."
+                  : "Engineers see the projects they created. Reviewers see the projects they were invited to."}</p>
+      <ul class="ticks">
+        <li>${icon("check")}<span><b>Nine agents</b>: rules check first, AI specialists advise.</span></li>
+        <li>${icon("check")}<span><b>Your company's guidelines</b> become part of every review.</span></li>
+        <li>${icon("check")}<span><b>A human reviewer</b> accepts, edits or rejects every finding.</span></li>
+      </ul>
+    </div>
+    <form class="card auth-card" id="auth-form" novalidate>
+      <div class="switch" role="tablist"><a href="#/login" class="${signup ? "" : "on"}" role="tab" aria-selected="${!signup}">Sign in</a><a href="#/signup" class="${signup ? "on" : ""}" role="tab" aria-selected="${signup}">Create account</a></div>
+      ${signup ? `<fieldset class="roles"><legend>I am joining as</legend>
+        <label class="role-card"><input type="radio" name="role" value="engineer" ${wanted === "engineer" ? "checked" : ""}><span class="rc-ic">${icon("code")}</span><b>Engineer</b><span class="d">Upload an SRS or idea with your company's guidelines, run reviews, invite reviewers.</span></label>
+        <label class="role-card"><input type="radio" name="role" value="reviewer" ${wanted === "reviewer" ? "checked" : ""}><span class="rc-ic">${icon("review")}</span><b>Reviewer</b><span class="d">Review the projects you are invited to: decide findings, approve tests.</span></label>
+      </fieldset>` : ""}
+      <label class="lbl">Username<input id="a-user" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required>
+        ${signup ? `<span class="hint">3–32 letters, digits, dot, dash or underscore. Engineers add you to projects with it.</span>` : ""}</label>
+      <label class="lbl">Password<input id="a-pass" type="password" autocomplete="${signup ? "new-password" : "current-password"}" maxlength="128" required>
+        ${signup ? `<span class="hint">At least 8 characters.</span>` : ""}</label>
+      <button class="btn primary lg" type="submit" id="a-go">${icon(signup ? "plus" : "lock")}${signup ? "Create account" : "Sign in"}</button>
+      <p class="small muted" style="margin:0;text-align:center">${signup ? `Already have an account? <a href="#/login">Sign in</a>` : `New to ReqGuard? <a href="#/signup">Create an account</a>`}</p>
+    </form>
+  </section>`;
+  $("#a-user").focus();
+  $("#auth-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const btn = $("#a-go"), label = btn.innerHTML;
+    const body = {username: $("#a-user").value.trim(), password: $("#a-pass").value};
+    if (signup) body.role = ($("input[name=role]:checked") || {}).value;
+    if (!body.username || !body.password) return toast("Enter a username and a password.");
+    btn.disabled = true; btn.innerHTML = `<span class="spin"></span>${signup ? "Creating account…" : "Signing in…"}`;
+    try {
+      state.user = await api(signup ? "/api/auth/signup" : "/api/auth/login", {method:"POST", json: body});
+      paintHeader(); toast(`Welcome${signup ? "" : " back"}, ${state.user.username}.`, "ok"); go(home());
+    } catch (err) { toast(err.message); btn.disabled = false; btn.innerHTML = label; }
+  });
+}
+
+/* ---------------- New review (engineer) ---------------- */
 function viewNew(){
   setNav("new");
-  const canRun = state.role === "engineer";
+  const d = state.draft;
   $("#view").innerHTML = `
   <section class="hero">
-    <span class="eyebrow">Requirements review crew</span>
+    <span class="eyebrow">New project · signed in as ${esc(state.user.username)}</span>
     <h1>Catch requirement defects before they ship.</h1>
-    <p>Paste an SRS, upload a file, or start from a one-line idea. Deterministic Python rules check first, AI specialists add advice and rewrites, and a human reviewer has the final word.</p>
+    <p>Bring an SRS (or a one-line idea) and your company's requirement guidelines. Nine agents review it, then the reviewer you invite has the final word.</p>
     <div class="facts">
-      <span class="fact">${icon("layers")}<b>8</b> agents</span>
+      <span class="fact">${icon("layers")}<b>9</b> agents</span>
+      <span class="fact">${icon("book")}<b>Your</b> company guidelines</span>
       <span class="fact">${icon("scale")}<b>Rules</b> decide the score</span>
-      <span class="fact">${icon("user")}<b>You</b> decide every finding</span>
+      <span class="fact">${icon("user")}<b>Reviewers</b> decide every finding</span>
     </div>
   </section>
   <div class="grid2">
+    <div class="stack">
     <section class="card">
+      <div class="step-h"><span class="num">1</span><div><h3>Requirements <span class="need">Required</span></h3><p class="small muted">Paste an SRS, upload a file, or start from an idea.</p></div></div>
       <div class="tabs" role="tablist">
         <button type="button" data-tab="paste" class="on">${icon("paste")}<span>Paste SRS</span></button>
         <button type="button" data-tab="upload">${icon("upload")}<span>Upload file</span></button>
@@ -367,7 +519,7 @@ function viewNew(){
       </div>
       <div id="tab-paste">
         <div class="field">
-          <textarea id="srs" spellcheck="false" aria-label="SRS text" placeholder="1. The system shall …">${esc(SAMPLE)}</textarea>
+          <textarea id="srs" spellcheck="false" aria-label="SRS text" placeholder="1. The system shall …">${esc(d.srs ?? SAMPLE)}</textarea>
           <div class="field-foot"><span id="srs-count"></span><span class="spacer"></span>
             <button type="button" class="btn ghost" id="sample">Load example</button><button type="button" class="btn ghost" id="clear">Clear</button></div>
         </div>
@@ -382,25 +534,43 @@ function viewNew(){
         </label>
       </div>
       <div id="tab-idea" hidden>
-        <div class="field"><input type="text" id="idea" maxlength="2000" aria-label="Project idea" value="${esc(IDEAS[0])}"></div>
+        <div class="field"><input type="text" id="idea" maxlength="2000" aria-label="Project idea" value="${esc(d.idea ?? IDEAS[0])}"></div>
         <div class="chips">${IDEAS.map(i => `<button type="button" class="chip" data-idea="${esc(i)}">${esc(i)}</button>`).join("")}</div>
-        <p class="small muted" style="margin:12px 2px 0">The Idea-to-SRS agent drafts requirements first, then the team reviews the draft.</p>
-      </div>
-      <div class="runbar">
-        <button class="btn primary lg" id="run" ${canRun ? "" : "disabled"}>${icon("play")}Run review</button>
-        <span class="small muted" id="run-hint">${canRun ? "Takes a few seconds offline, up to a minute with a real model." : "Switch to <b>Engineer</b> (top right) to start a review."}</span>
+        <p class="small muted" style="margin:12px 2px 0">The Idea-to-SRS agent drafts requirements that follow your guidelines, then the team reviews the draft.</p>
       </div>
     </section>
+    <section class="card">
+      <div class="step-h"><span class="num">2</span><div><h3>Company guidelines <span class="need">Required</span></h3><p class="small muted">Your company's rules for writing requirements. The Guidelines agent checks every requirement against them.</p></div></div>
+      <div class="field">
+        <textarea id="guide" class="short" spellcheck="false" aria-label="Company guidelines" placeholder="Paste your company's requirement guidelines, or load them from a file…">${esc(d.guide ?? "")}</textarea>
+        <div class="field-foot"><span id="g-count"></span><span class="spacer"></span>
+          <label class="btn ghost" for="gfile" tabindex="0">${icon("upload")}Load file</label><input type="file" id="gfile" accept=".txt,.md" hidden>
+          <button type="button" class="btn ghost" id="g-sample">Load example</button><button type="button" class="btn ghost" id="g-clear">Clear</button></div>
+      </div>
+      <div class="tip">${icon("spark")}<span>Lines such as <code>Do not use "fast"</code>, <code>Every requirement must use "shall"</code>, <code>at most 25 words</code> or <code>must start with "The system"</code> become automatic checks. The agent reads everything else.</span></div>
+    </section>
+    <section class="card">
+      <div class="step-h"><span class="num">3</span><div><h3>Project &amp; reviewer</h3><p class="small muted">Invite reviewers by their ReqGuard username. They will see this project in their list. You can add more later.</p></div></div>
+      <div class="form-grid">
+        <label class="lbl">Project name<input id="title" maxlength="120" placeholder="Taken from the first line if empty" value="${esc(d.title ?? "")}"></label>
+        <label class="lbl">Reviewer usernames<input id="revs" autocapitalize="none" spellcheck="false" placeholder="e.g. omar_r, sara.k" value="${esc(d.revs ?? "")}"></label>
+      </div>
+      <div class="runbar">
+        <button class="btn primary lg" id="run">${icon("play")}Run review</button>
+        <span class="small muted">A few seconds offline, up to a minute with a real model.</span>
+      </div>
+    </section>
+    </div>
     <aside class="side">
       <div class="card">
         <h3>How a review runs</h3>
         <ol class="tl" id="steps">
-          <li data-s="idea_to_srs"><span class="node">${icon("idea")}</span><div><b>Idea-to-SRS</b><span class="d">Drafts requirements (ideas only).</span></div></li>
+          <li data-s="idea_to_srs"><span class="node">${icon("idea")}</span><div><b>Idea-to-SRS</b><span class="d">Drafts requirements in your company's style (ideas only).</span></div></li>
           <li data-s="extractor"><span class="node">${icon("search")}</span><div><b>Extractor</b><span class="d">Splits the text; Python keeps only text found word for word.</span></div></li>
-          <li data-s="specialists"><span class="node">${icon("layers")}</span><div><b>Four specialists</b><span class="d">In parallel: rules first, then AI advice.</span>
+          <li data-s="specialists"><span class="node">${icon("layers")}</span><div><b>Five reviewers</b><span class="d">In parallel: rules first, then AI advice. Guidelines checks your company's rules.</span>
             <div class="tags">${SPECIALISTS.map(a => `<span class="tag" data-a="${a}">${AGENT[a]}</span>`).join("")}</div></div></li>
           <li data-s="judge"><span class="node">${icon("scale")}</span><div><b>Judge</b><span class="d">Merges, ranks and scores.</span></div></li>
-          <li data-s="you"><span class="node">${icon("user")}</span><div><b>You</b><span class="d">Accept, edit or reject each finding.</span></div></li>
+          <li data-s="you"><span class="node">${icon("user")}</span><div><b>Your reviewer</b><span class="d">Accepts, edits or rejects each finding.</span></div></li>
           <li data-s="test_writer"><span class="node">${icon("flask")}</span><div><b>Test-writer</b><span class="d">Drafts Given–When–Then tests.</span></div></li>
         </ol>
       </div>
@@ -408,11 +578,25 @@ function viewNew(){
   </div>`;
 
   let tab = "paste";
-  const srs = $("#srs");
-  const count = () => { const lines = srs.value.split("\n").filter(l => l.trim()).length; $("#srs-count").textContent = `${plural(lines, "line")} · ${(new Blob([srs.value]).size / 1024).toFixed(1)} KB`; };
+  const srs = $("#srs"), guide = $("#guide");
+  const kb = s => (new Blob([s]).size / 1024).toFixed(1) + " KB";
+  const count = () => { const lines = srs.value.split("\n").filter(l => l.trim()).length; $("#srs-count").textContent = `${plural(lines, "line")} · ${kb(srs.value)}`; };
+  const gcount = () => { const lines = guide.value.split("\n").filter(l => l.trim()).length; $("#g-count").textContent = lines ? `${plural(lines, "line")} · ${kb(guide.value)}` : "No guidelines yet"; };
+  const keep = () => { state.draft = {srs: srs.value, guide: guide.value, idea: $("#idea").value, title: $("#title").value, revs: $("#revs").value}; };
+  ["#srs","#guide","#idea","#title","#revs"].forEach(s => $(s).addEventListener("input", keep));
   srs.addEventListener("input", count); count();
-  $("#sample").addEventListener("click", () => { srs.value = SAMPLE; count(); srs.focus(); });
-  $("#clear").addEventListener("click", () => { srs.value = ""; count(); srs.focus(); });
+  guide.addEventListener("input", gcount); gcount();
+  $("#sample").addEventListener("click", () => { srs.value = SAMPLE; count(); keep(); srs.focus(); });
+  $("#clear").addEventListener("click", () => { srs.value = ""; count(); keep(); srs.focus(); });
+  $("#g-sample").addEventListener("click", () => { guide.value = SAMPLE_GUIDELINES; gcount(); keep(); guide.focus(); });
+  $("#g-clear").addEventListener("click", () => { guide.value = ""; gcount(); keep(); guide.focus(); });
+  $("label[for=gfile]").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); $("#gfile").click(); } });
+  $("#gfile").addEventListener("change", async () => {
+    const f = $("#gfile").files[0]; if (!f) return;
+    if (!/\.(txt|md)$/i.test(f.name)) return toast("Guidelines must be a .txt or .md file.");
+    if (f.size > 100 * 1024) return toast("Guidelines must be at most 100 KB.");
+    guide.value = await f.text(); gcount(); keep(); toast(`Loaded ${f.name}.`, "ok");
+  });
   document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
     tab = b.dataset.tab;
     document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
@@ -420,7 +604,7 @@ function viewNew(){
     $("#steps li[data-s=idea_to_srs]").classList.toggle("skip", tab !== "idea");
   }));
   $("#steps li[data-s=idea_to_srs]").classList.add("skip");
-  document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => { $("#idea").value = c.dataset.idea; $("#idea").focus(); }));
+  document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => { $("#idea").value = c.dataset.idea; keep(); $("#idea").focus(); }));
 
   const file = $("#file"), drop = $("#drop");
   const showFile = () => {
@@ -435,6 +619,7 @@ function viewNew(){
   drop.addEventListener("drop", ev => { if (ev.dataTransfer.files.length){ file.files = ev.dataTransfer.files; showFile(); } });
 
   $("#run").addEventListener("click", async () => {
+    if (!guide.value.trim()){ toast("Add your company's guidelines first (step 2)."); guide.focus(); return; }
     const btn = $("#run"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span>Reviewing…`;
     const order = (tab === "idea" ? ["idea_to_srs"] : []).concat(["extractor","specialists","judge"]);
     const steps = [...document.querySelectorAll("#steps li")];
@@ -446,18 +631,23 @@ function viewNew(){
       i++;
     };
     paint(); const tick = setInterval(paint, 900);
+    const reviewers = $("#revs").value.split(/[,;\s]+/).map(s => s.trim().replace(/^@/, "")).filter(Boolean);
+    const base = {title: $("#title").value.trim() || null, guidelines: guide.value, reviewers};
     try {
       let run;
       if (tab === "upload"){
         const f = file.files[0];
         if (!f) throw new Error("Choose a .txt or .md file first.");
-        const fd = new FormData(); fd.append("file", f);
+        const fd = new FormData(); fd.append("file", f); fd.append("guidelines", guide.value);
+        fd.append("title", base.title || ""); fd.append("reviewers", reviewers.join(","));
         run = await api("/api/runs/upload", {method:"POST", body: fd});
       } else if (tab === "idea"){
-        run = await api("/api/runs", {method:"POST", json:{idea: $("#idea").value}});
+        run = await api("/api/runs", {method:"POST", json:{...base, idea: $("#idea").value}});
       } else {
-        run = await api("/api/runs", {method:"POST", json:{text: srs.value}});
+        run = await api("/api/runs", {method:"POST", json:{...base, text: srs.value}});
       }
+      state.draft = {};
+      toast(run.reviewers.length ? `Review ready. ${run.reviewers.join(", ")} can now see it.` : "Review ready. Add a reviewer so it can be decided.", "ok");
       location.hash = "#/run/" + run.id;
     } catch (e) {
       toast(e.message);
@@ -467,20 +657,28 @@ function viewNew(){
   });
 }
 
-/* ---------------- History ---------------- */
-async function viewHistory(){
-  setNav("history");
-  $("#view").innerHTML = `<div class="titlebar"><h1>Past reviews</h1></div>` + `<div class="skel"></div>`.repeat(3);
+/* ---------------- Projects ---------------- */
+async function viewProjects(){
+  setNav("projects");
+  const eng = isEng();
+  const heading = eng ? "My projects" : "Assigned to me";
+  $("#view").innerHTML = `<div class="titlebar"><h1>${heading}</h1></div>` + `<div class="skel"></div>`.repeat(3);
   try {
     const runs = await api("/api/runs");
-    $("#view").innerHTML = `<div class="titlebar"><h1>Past reviews</h1><span class="muted">${plural(runs.length, "review")}</span><span class="spacer"></span><a class="btn primary" href="#/new">${icon("play")}New review</a></div>` +
+    const empty = eng
+      ? `<div class="card empty"><span class="big">${icon("inbox")}</span><b style="color:var(--ink)">No projects yet</b><span>Upload an SRS with your company's guidelines to start.</span><a class="btn primary" href="#/new">${icon("play")}Start a review</a></div>`
+      : `<div class="card empty"><span class="big">${icon("inbox")}</span><b style="color:var(--ink)">Nothing assigned to you yet</b><span>Share your username <b style="color:var(--ink)">${esc(state.user.username)}</b> with the engineer. Projects appear here once they add you.</span><button class="btn" id="refresh">${icon("undo")}Refresh</button></div>`;
+    $("#view").innerHTML = `<div class="titlebar"><h1>${heading}</h1><span class="muted">${plural(runs.length, "project")}</span><span class="spacer"></span>${eng ? `<a class="btn primary" href="#/new">${icon("plus")}New review</a>` : ""}</div>` +
       (runs.length ? `<div class="hlist">` + runs.map(r => `<a class="hrow" href="#/run/${r.id}">
         <span class="badge" style="color:${scoreColor(r.score)};background:${scoreSoft(r.score)}">${r.score}</span>
-        <div style="min-width:0"><div class="t">${esc((r.preview || "").split("\n")[0].replace(/^#+\s*/, "")) || "Untitled"}</div>
-          <div class="meta"><span>#${r.id}</span><span>${esc(r.created_at.replace("T"," ").slice(0,16))} UTC</span><span>${r.source_type === "idea" ? "From an idea" : "Uploaded SRS"}</span>${r.grade ? `<span style="color:${scoreColor(r.score)};font-weight:700">${esc(r.grade)}</span>` : ""}</div></div>
+        <div style="min-width:0"><div class="t">${esc(r.title || (r.preview || "").split("\n")[0].replace(/^#+\s*/, "") || "Untitled")}</div>
+          <div class="meta"><span>#${r.id}</span><span>${esc(r.created_at.replace("T"," ").slice(0,16))} UTC</span><span>${r.source_type === "idea" ? "From an idea" : "Uploaded SRS"}</span>
+          ${eng ? (r.reviewers.length ? `<span>${icon("users")} ${esc(r.reviewers.join(", "))}</span>` : `<span style="color:var(--med);font-weight:700">No reviewer yet</span>`) : `<span>by ${esc(r.owner || "unknown")}</span>`}
+          ${r.grade ? `<span style="color:${scoreColor(r.score)};font-weight:700">${esc(r.grade)}</span>` : ""}</div></div>
         <div class="nums"><div><b>${r.requirements}</b><span>requirements</span></div><div><b>${r.findings}</b><span>findings</span></div></div>
       </a>`).join("") + `</div>`
-      : `<div class="card empty"><span class="big">${icon("inbox")}</span><b style="color:var(--ink)">No reviews yet</b><span>Run your first review to see it here.</span><a class="btn primary" href="#/new">${icon("play")}Start a review</a></div>`);
+      : empty);
+    const re = $("#refresh"); if (re) re.addEventListener("click", viewProjects);
   } catch (e) { $("#view").innerHTML = `<div class="card empty"><span class="big">${icon("alert")}</span>${esc(e.message)}</div>`; }
 }
 
@@ -498,7 +696,7 @@ const STATUS = {open:"Open", accept:"Accepted", edit:"Edited", reject:"Rejected"
 const statusHTML = (s, labels = STATUS) => `<span class="status ${s}">${s === "open" ? "" : icon(s === "reject" ? "x" : "check")}${labels[s]}</span>`;
 
 function findingHTML(f, req){
-  const isReviewer = state.role === "reviewer";
+  const isReviewer = state.user.role === "reviewer";
   const canRewrite = f.suggestion && f.agent !== "consistency" && f.req_id && req && req.final_text === req.text;
   const src = f.source === "rule" ? `<span class="src">Rule ${esc(f.rule_id)}</span>` : `<span class="src ai">AI advisory</span>`;
   const rel = f.related && f.related.length ? `<span class="muted">· related ${f.related.map(r => `<a href="#${esc(r)}" data-jump="${esc(r)}">${esc(r)}</a>`).join(", ")}</span>` : "";
@@ -530,7 +728,7 @@ function ring(score){
 }
 
 function renderRun(){
-  const run = state.run; const isReviewer = state.role === "reviewer";
+  const run = state.run; const isReviewer = state.user.role === "reviewer"; const isOwner = isEng();
   const F = run.findings;
   const sevCount = s => F.filter(f => f.severity === s).length;
   const filt = state.filter;
@@ -561,7 +759,9 @@ function renderRun(){
   const models = [...new Set(run.usage.map(u => u.model).filter(Boolean))];
 
   $("#view").innerHTML = `
-  <div class="titlebar"><h1>Review #${run.id}</h1><span class="pill">${run.source_type === "idea" ? "Drafted from an idea" : "Uploaded SRS"}</span><span class="pill">${plural(run.requirements.length, "requirement")}</span></div>
+  <div class="titlebar"><h1>${esc(run.title || "Review #" + run.id)}</h1><span class="pill">#${run.id}</span><span class="pill">${run.source_type === "idea" ? "Drafted from an idea" : "Uploaded SRS"}</span><span class="pill">${plural(run.requirements.length, "requirement")}</span></div>
+  ${isOwner && !run.reviewers.length ? `<div class="notice">${icon("info")}<span><b>No reviewer yet.</b> Only a reviewer can decide findings and write tests. Invite one by username in the <b>Team</b> panel.</span></div>` : ""}
+  ${!isReviewer && run.reviewers.length && run.open_findings ? `<div class="notice">${icon("info")}<span>Waiting for ${esc(run.reviewers.join(", "))} to decide ${plural(run.open_findings, "finding")}. Reopen this page to see their latest decisions.</span></div>` : ""}
   ${run.errors.map(e => `<div class="warn">${icon("alert")}<span>${esc(e)}</span></div>`).join("")}
   <section class="card summary">
     ${ring(run.score)}
@@ -601,7 +801,24 @@ function renderRun(){
     </section>
     <aside class="side">
       <div class="card">
-        <h3>Findings by specialist</h3>
+        <h3>Team</h3>
+        <div class="people">
+          ${run.owner ? `<div class="person">${avatar(run.owner, "engineer")}<div><b>${esc(run.owner)}</b><div class="r">Engineer · owner</div></div></div>` : ""}
+          ${run.reviewers.map(n => `<div class="person">${avatar(n, "reviewer")}<div><b>${esc(n)}</b><div class="r">Reviewer</div></div>${isOwner ? `<button type="button" class="x" data-unassign="${esc(n)}" title="Remove ${esc(n)} from this project" aria-label="Remove ${esc(n)}">${icon("x")}</button>` : ""}</div>`).join("")}
+        </div>
+        ${isOwner ? `<form class="addrow" id="add-rev"><input class="input" id="add-rev-name" placeholder="Reviewer username" autocapitalize="none" spellcheck="false" maxlength="32" aria-label="Reviewer username"><button class="btn" type="submit">${icon("plus")}Add</button></form>` : ""}
+      </div>
+      <div class="card small">
+        <h3>Company guidelines</h3>
+        ${run.guidelines ? `${run.guideline_checks.length ? `<p class="muted" style="margin:0 0 8px">${plural(run.guideline_checks.length, "line")} checked automatically:</p>
+          <div class="gchecks">${run.guideline_checks.map(c => `<div class="gcheck"><span class="src">${esc(c.rule_id)}</span><span>${esc(c.text)} <span class="muted">· line ${c.line}</span></span></div>`).join("")}</div>`
+          : `<p class="muted" style="margin:0 0 8px">No line matched an automatic check; the Guidelines agent read them all.</p>`}
+          <p style="margin:0 0 6px"><b>${F.filter(f => f.agent === "guidelines").length}</b> guideline findings · <a href="#" id="only-g">show them</a></p>
+          <details><summary>Full guidelines</summary><pre style="white-space:pre-wrap;font:12.5px/1.6 var(--f-mono);margin:10px 0 0">${esc(run.guidelines)}</pre></details>`
+          : `<p class="muted" style="margin:0">This project was created before guidelines were required, so the Guidelines agent did not run.</p>`}
+      </div>
+      <div class="card">
+        <h3>Findings by reviewer agent</h3>
         <div class="bars">${SPECIALISTS.map(a => { const r = F.filter(f=>f.agent===a&&f.source==="rule").length, ai = F.filter(f=>f.agent===a&&f.source==="ai").length;
           return `<div><div class="lab"><b>${AGENT[a]}</b><span>${r} rule · ${ai} AI</span></div><div class="track"><i class="r" style="width:${100*r/maxAgent}%"></i><i class="a" style="width:${100*ai/maxAgent}%"></i></div></div>`; }).join("")}</div>
         <div class="legend"><span><i style="background:var(--accent)"></i>Rule (scored)</span><span><i style="background:var(--accent-2)"></i>AI advisory (not scored)</span></div>
@@ -630,6 +847,22 @@ function renderRun(){
     catch (e) { toast(e.message); gen.disabled = false; gen.innerHTML = icon("flask") + "Generate tests for ready requirements"; }
   });
   $("#export").addEventListener("click", exportReport);
+  const og = $("#only-g");
+  if (og) og.addEventListener("click", e => { e.preventDefault(); state.filter = "guidelines"; renderRun(); window.scrollTo({top: 0, behavior: "smooth"}); });
+  const add = $("#add-rev");
+  if (add) add.addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = $("#add-rev-name").value.trim().replace(/^@/, "");
+    if (!name) return;
+    try { state.run = await api(`/api/runs/${run.id}/reviewers`, {method:"POST", json:{username: name}}); rerender(); toast(`${name} can now review this project.`, "ok"); }
+    catch (err) { toast(err.message); }
+  });
+  document.querySelectorAll("[data-unassign]").forEach(b => b.addEventListener("click", async () => {
+    const name = b.dataset.unassign;
+    if (!confirm(`Remove ${name} from this project? Their past decisions stay in the history.`)) return;
+    try { state.run = await api(`/api/runs/${run.id}/reviewers/${encodeURIComponent(name)}`, {method:"DELETE"}); rerender(); toast(`${name} was removed.`, "ok"); }
+    catch (err) { toast(err.message); }
+  }));
 }
 
 /* Re-render without the page jumping: keep the scroll position. */
@@ -672,21 +905,26 @@ async function viewRun(id){
   setNav(null);
   if (!state.run || state.run.id !== id){ state.filter = "all"; state.open = {}; $("#view").innerHTML = `<div class="skel" style="height:180px"></div>` + `<div class="skel"></div>`.repeat(3); }
   try { state.run = await api(`/api/runs/${id}`); renderRun(); }
-  catch (e) { $("#view").innerHTML = `<div class="card empty"><span class="big">${icon("alert")}</span>${esc(e.message)}<a class="btn" href="#/history">Back to history</a></div>`; }
+  catch (e) { $("#view").innerHTML = `<div class="card empty"><span class="big">${icon("alert")}</span>${esc(e.message)}<a class="btn" href="#/projects">Back to projects</a></div>`; }
 }
 
 function route(){
-  const h = location.hash || "#/new";
+  const h = location.hash || "";
+  if (!state.user) return viewAuth(h.startsWith("#/signup") ? "signup" : "login");
+  if (h.startsWith("#/login") || h.startsWith("#/signup")) return go(home());
   const m = h.match(/^#\/run\/(\d+)/);
   if (m) return viewRun(Number(m[1]));
-  if (h.startsWith("#/history")) return viewHistory();
-  if (h.startsWith("#/new") || h === "#") return viewNew();
-  if (state.run && document.getElementById(h.slice(1))) return;   // in-page anchor (e.g. #REQ-03)
-  return viewNew();
+  if (h.startsWith("#/projects") || h.startsWith("#/history")) return viewProjects();
+  if (state.run && h.length > 1 && document.getElementById(h.slice(1))) return;   // in-page anchor (e.g. #REQ-03)
+  if (isEng() && (h === "" || h === "#" || h.startsWith("#/new"))) return viewNew();
+  return go(home());
 }
 window.addEventListener("hashchange", route);
 fetch("/api/health").then(r => r.json()).then(d => { $("#llm-name").textContent = "model: " + d.llm; }).catch(() => { $("#llm-pill .dot").style.background = "var(--high)"; });
-setRole(state.role);
+(async () => {
+  try { state.user = await api("/api/auth/me"); } catch (e) { state.user = null; }
+  paintHeader(); route();
+})();
 </script>
 </body>
 </html>

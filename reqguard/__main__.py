@@ -1,4 +1,4 @@
-"""Command line:  python -m reqguard review FILE.md   |   python -m reqguard idea "text"
+"""Command line:  python -m reqguard review FILE.md [--guidelines G.md]   |   python -m reqguard idea "text"
 
 Prints the findings without starting the web app. Uses the model set by REQGUARD_LLM
 (read from the environment or from .env). REQGUARD_LOG=INFO shows each agent call's start and end.
@@ -29,13 +29,16 @@ def main(argv: list[str] | None = None) -> int:
     i = sub.add_parser("idea", help="draft an SRS from an idea, then review it")
     i.add_argument("idea")
     i.add_argument("--json", action="store_true")
+    for cmd in (r, i):
+        cmd.add_argument("--guidelines", metavar="FILE", help="company guidelines to check the requirements against")
     args = p.parse_args(argv)
 
+    guidelines = Path(args.guidelines).read_text(encoding="utf-8") if args.guidelines else None
     try:
         if args.cmd == "review":
-            result = Orchestrator().review(text=Path(args.file).read_text(encoding="utf-8"))
+            result = Orchestrator().review(text=Path(args.file).read_text(encoding="utf-8"), guidelines=guidelines)
         else:
-            result = Orchestrator().review(idea=args.idea)
+            result = Orchestrator().review(idea=args.idea, guidelines=guidelines)
     except PipelineError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2

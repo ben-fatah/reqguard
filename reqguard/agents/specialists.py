@@ -1,4 +1,7 @@
-"""The four specialist reviewers. Each one = its Python rule pack first, then AI advice.
+"""The specialist reviewers. Each one = its Python rule pack first, then AI advice.
+
+Four quality specialists always run; the fifth, the Guidelines agent, checks the
+requirements against the engineer's company guidelines when they are given (ADR-006).
 
 Rule findings are the source of truth (ADR-002). The AI may enrich a rule finding
 with a rewrite (same rule_id) or add a new advisory finding (rule_id null).
@@ -11,6 +14,7 @@ from typing import Any
 
 from ..models import Finding, Requirement
 from ..rules import PACKS
+from ..rules import guidelines as guideline_rules
 from .base import Agent, AgentError, require_list
 
 _SEVERITIES = {"high", "medium", "low"}
@@ -31,13 +35,16 @@ class SpecialistAgent(Agent):
     def rule_findings(self, requirements: list[Requirement]) -> list[Finding]:
         return PACKS[self.name](requirements)
 
-    def review(self, requirements: list[Requirement]) -> tuple[list[Finding], list[dict], str | None]:
-        """Return (rule findings, raw AI advice, error). An AI failure never loses rule findings (NFR-07)."""
-        rules = self.rule_findings(requirements)
-        payload = {
+    def payload(self, requirements: list[Requirement], rules: list[Finding]) -> dict:
+        return {
             "requirements": [{"id": r.id, "text": r.text, "kind": r.kind} for r in requirements],
             "rule_findings": [{"req_id": f.req_id, "rule_id": f.rule_id, "problem": f.problem} for f in rules],
         }
+
+    def review(self, requirements: list[Requirement]) -> tuple[list[Finding], list[dict], str | None]:
+        """Return (rule findings, raw AI advice, error). An AI failure never loses rule findings (NFR-07)."""
+        rules = self.rule_findings(requirements)
+        payload = self.payload(requirements, rules)
         try:
             data = self.call(json.dumps(payload))
         except AgentError as exc:
@@ -74,6 +81,25 @@ class SecurityAgent(SpecialistAgent):
 
 class ConsistencyAgent(SpecialistAgent):
     name = "consistency"
+
+
+class GuidelinesAgent(SpecialistAgent):
+    """Checks every requirement against the company guidelines the engineer uploaded.
+
+    Deterministic G1-G4 checks run first (rules/guidelines.py); the AI reads the whole
+    guideline document and reports the breaks that the checks cannot express.
+    """
+    name = "guidelines"
+
+    def __init__(self, llm, usage=None, guidelines: str = ""):
+        super().__init__(llm, usage)
+        self.guidelines = guidelines
+
+    def rule_findings(self, requirements: list[Requirement]) -> list[Finding]:
+        return guideline_rules.check(requirements, self.guidelines)
+
+    def payload(self, requirements: list[Requirement], rules: list[Finding]) -> dict:
+        return {"guidelines": self.guidelines, **super().payload(requirements, rules)}
 
 
 SPECIALISTS = (FunctionalAgent, NonFunctionalAgent, SecurityAgent, ConsistencyAgent)

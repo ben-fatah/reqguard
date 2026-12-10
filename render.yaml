@@ -1,0 +1,41 @@
+# Render Blueprint for ReqGuard: https://render.com/docs/blueprint-spec
+# Deploy: push this repo to GitHub, then in Render choose New > Blueprint and pick the repo.
+services:
+  - type: web
+    name: reqguard
+    runtime: python
+    plan: free
+    region: frankfurt                 # Render's closest region to Saudi Arabia
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn reqguard.api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      # Render terminates HTTPS at its proxy: trust X-Forwarded-Proto so session cookies are Secure.
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      # DevAI runs on your own computer and cannot be reached from Render. Online, use
+      # "openai" (any OpenAI-compatible API, e.g. DeepSeek) and fill the three values below,
+      # or keep "mock" for the offline model (rules, score and review all work; no AI advice).
+      - key: REQGUARD_LLM
+        value: mock
+      - key: REQGUARD_LLM_BASE_URL
+        sync: false
+      - key: REQGUARD_LLM_API_KEY
+        sync: false
+      - key: REQGUARD_LLM_MODEL
+        sync: false
+      - key: REQGUARD_LLM_TIMEOUT
+        value: "60"
+      - key: REQGUARD_DB
+        value: reqguard.db
+    # The free plan has no disk: its file system is reset on every deploy, restart and
+    # spin-down (after 15 idle minutes), which deletes all accounts and projects.
+    # To keep them, change "plan: free" to "plan: starter", uncomment the disk below and
+    # set REQGUARD_DB to /var/data/reqguard.db.
+    # disk:
+    #   name: reqguard-data
+    #   mountPath: /var/data
+    #   sizeGB: 1

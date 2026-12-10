@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReqGuard: requirements review with nine agents and a human reviewer</title>
+<meta name="description" content="ReqGuard reviews software requirements with nine agents: deterministic rules first, AI specialists second, your company's guidelines built in, and a human reviewer deciding every finding.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%234F46E5'/%3E%3Cpath d='M12 4.5l5.5 2.3v3.9c0 3.5-2.3 6.5-5.5 7.8-3.2-1.3-5.5-4.3-5.5-7.8V6.8z' fill='none' stroke='white' stroke-width='1.8'/%3E%3Cpath d='M9.6 11.6l1.6 1.6 3.2-3.2' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Fonts load without blocking: if Google Fonts is slow or blocked, the page still works with system fonts. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{
+  --bg:#F6F7FB; --surface:#FFFFFF; --surface-2:#F1F3F9; --ink:#0E1424; --muted:#58637D;
+  --line:#E2E6EF; --line-strong:#C9D1E0;
+  --accent:#4F46E5; --accent-2:#7C3AED; --accent-3:#0891B2; --accent-ink:#FFFFFF; --accent-soft:#EEF0FF;
+  --mark:#FFE58A; --issue:#E0560F;
+  --ok:#15803D; --ok-soft:#E5F5EB; --high:#D92D20; --high-soft:#FDECEA; --med:#C2510C; --med-soft:#FEF0E4;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 10px 30px -12px rgba(16,24,40,.16);
+  --shadow-lg:0 40px 80px -24px rgba(30,27,75,.35);
+  --f-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --f-body:'Atkinson Hyperlegible','Segoe UI',system-ui,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#080C18; --surface:#10172A; --surface-2:#0C1222; --ink:#E9EDF7; --muted:#9AA6BF;
+  --line:#1E2840; --line-strong:#2C3956;
+  --accent:#8D95FF; --accent-2:#B794FF; --accent-3:#5ED3F3; --accent-ink:#0A0F1D; --accent-soft:#1A2050;
+  --mark:#6A5310; --issue:#FF9154;
+  --ok:#4ADE80; --ok-soft:#0F2F1D; --high:#FF7B72; --high-soft:#3A1616; --med:#FDB474; --med-soft:#3A2410;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -12px rgba(0,0,0,.6);
+  --shadow-lg:0 40px 80px -24px rgba(0,0,0,.8); color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3{font-family:var(--f-display);margin:0;letter-spacing:-.025em;line-height:1.08}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
+svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 12px var(--f-mono);text-transform:uppercase;letter-spacing:.1em;color:var(--accent)}
+.muted{color:var(--muted)}
+
+/* nav */
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:saturate(1.5) blur(14px);border-bottom:1px solid transparent;transition:border-color .2s}
+header.scrolled{border-bottom-color:var(--line)}
+.bar{display:flex;align-items:center;gap:28px;height:70px}
+.brand{display:flex;gap:10px;align-items:center;font:800 22px var(--f-display);text-decoration:none;letter-spacing:-.02em}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 16px -4px color-mix(in srgb,var(--accent) 60%,transparent)}
+.links{display:flex;gap:4px}
+.links a{padding:8px 12px;border-radius:10px;text-decoration:none;color:var(--muted);font-weight:700;font-size:15px}
+.links a:hover{color:var(--ink);background:var(--surface-2)}
+.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);padding:10px 18px;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}
+.btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--accent-ink);border-color:transparent;box-shadow:0 10px 24px -10px color-mix(in srgb,var(--accent) 80%,transparent)}
+.btn.primary:hover{box-shadow:0 16px 30px -12px color-mix(in srgb,var(--accent) 90%,transparent)}
+.btn.ghost{border-color:transparent;background:none}
+.btn.ghost:hover{background:var(--surface-2)}
+.btn.lg{padding:14px 24px;font-size:16.5px;border-radius:14px}
+@media (max-width:900px){.links{display:none}}
+@media (max-width:480px){.bar .btn.ghost{display:none}}
+
+/* hero */
+.hero{position:relative;padding:72px 0 88px;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:-120px 0 0;z-index:-1;
+  background:radial-gradient(700px 420px at 85% 10%,color-mix(in srgb,var(--accent-2) 22%,transparent),transparent 70%),
+             radial-gradient(600px 400px at 10% 30%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 70%),
+             radial-gradient(500px 300px at 60% 90%,color-mix(in srgb,var(--accent-3) 14%,transparent),transparent 70%)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:44px 44px;
+  -webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 40%,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse 70% 60% at 50% 40%,#000 30%,transparent 75%)}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:56px;align-items:center}
+@media (max-width:980px){.hero-grid{grid-template-columns:1fr;gap:48px}}
+.badge-new{display:inline-flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);font-size:14px;font-weight:700;text-decoration:none}
+.badge-new b{font:700 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--accent-ink)}
+.hero h1{font-size:clamp(40px,6.2vw,72px);margin:22px 0 20px;max-width:13ch}
+.grad{background:linear-gradient(100deg,var(--accent),var(--accent-2) 55%,var(--accent-3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:clamp(17px,1.6vw,20px);color:var(--muted);max-width:54ch;margin:0 0 30px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.trust{display:flex;gap:22px;flex-wrap:wrap;margin-top:30px;font-size:14px;color:var(--muted)}
+.trust span{display:inline-flex;gap:7px;align-items:center}
+.trust svg{color:var(--ok);width:17px;height:17px}
+
+/* product mock */
+.mock{position:relative;border-radius:22px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-lg);padding:18px;transform:perspective(1400px) rotateY(-6deg) rotateX(3deg);transition:transform .5s}
+.mock:hover{transform:none}
+@media (max-width:980px){.mock{transform:none}}
+.mock-top{display:flex;gap:7px;align-items:center;margin-bottom:14px}
+.mock-top i{width:11px;height:11px;border-radius:50%;background:var(--line-strong)}
+.mock-top span{margin-left:10px;font:600 12px var(--f-mono);color:var(--muted)}
+.m-sum{display:flex;gap:16px;align-items:center;padding:14px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:12px}
+.m-ring{width:64px;height:64px;flex:none;position:relative}
+.m-ring svg{width:64px;height:64px;transform:rotate(-90deg)}
+.m-ring b{position:absolute;inset:0;display:grid;place-items:center;font:800 21px var(--f-display)}
+.m-grade{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;color:var(--med);background:var(--med-soft)}
+.m-sum p{margin:6px 0 0;font-size:13.5px;color:var(--muted);line-height:1.45}
+.m-req{position:relative;padding:14px 14px 14px 18px;border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.m-req::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--med)}
+.m-id{font:600 11.5px var(--f-mono);color:var(--muted)}
+.m-text{font-size:16px;margin:4px 0 10px}
+.mk{background:linear-gradient(to top,var(--mark) 0 45%,transparent 45%);text-decoration:underline wavy var(--issue);text-underline-offset:4px;text-decoration-thickness:1.5px}
+.m-f{padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);margin-top:8px;font-size:13.5px}
+.m-fh{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:4px}
+.sev{font:700 10.5px var(--f-mono);padding:2px 7px;border-radius:6px;text-transform:uppercase}
+.sev.high{color:var(--high);background:var(--high-soft)} .sev.medium{color:var(--med);background:var(--med-soft)}
+.src{font:600 10.5px var(--f-mono);padding:2px 7px;border-radius:6px;background:var(--ink);color:var(--bg)}
+.src.g{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--accent-ink)}
+.m-sugg{margin-top:6px;padding:7px 10px;border-radius:9px;background:var(--accent-soft);color:var(--ink)}
+.m-btns{display:flex;gap:6px;margin-top:8px}
+.m-btns span{font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px}
+.m-btns .a{background:var(--ok-soft);color:var(--ok)} .m-btns .e{border:1px solid var(--line-strong)} .m-btns .r{background:var(--high-soft);color:var(--high)}
+.float{position:absolute;display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);font-size:13.5px;font-weight:700;animation:bob 5s ease-in-out infinite}
+.float small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.float .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--ok-soft);color:var(--ok)}
+.float.f1{left:-28px;bottom:-30px}
+.float.f2{right:-22px;top:-22px;animation-delay:-2.5s}
+.float.f2 .ic{background:var(--accent-soft);color:var(--accent)}
+@media (max-width:560px){.float{display:none}}
+@keyframes bob{50%{transform:translateY(-8px)}}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-top:-20px}
+.stats div{background:var(--surface);padding:24px 26px}
+.stats b{display:block;font:800 clamp(30px,3.6vw,42px)/1 var(--f-display);letter-spacing:-.03em}
+.stats span{color:var(--muted);font-size:14.5px}
+@media (max-width:760px){.stats{grid-template-columns:1fr 1fr}}
+
+section.block{padding:110px 0 0}
+.sec-head{max-width:720px;margin-bottom:46px}
+.sec-head h2{font-size:clamp(32px,4.4vw,52px);margin:14px 0 14px}
+.sec-head p{color:var(--muted);font-size:18.5px;margin:0}
+.center{text-align:center;margin-left:auto;margin-right:auto}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;counter-reset:s}
+@media (max-width:980px){.steps{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.steps{grid-template-columns:1fr}}
+.step{position:relative;padding:26px 22px;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.step::before{counter-increment:s;content:"0" counter(s);font:700 13px var(--f-mono);color:var(--accent);display:block;margin-bottom:18px}
+.step .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);margin-bottom:16px}
+.step h3{font-size:20px;margin-bottom:8px}
+.step p{margin:0;color:var(--muted);font-size:15.5px}
+
+/* agents */
+.agents{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:980px){.agents{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.agents{grid-template-columns:1fr}}
+.agent{position:relative;display:flex;gap:16px;padding:20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);transition:transform .2s,border-color .2s,box-shadow .2s}
+.agent:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));box-shadow:var(--shadow)}
+.agent .n{font:700 12px var(--f-mono);color:var(--muted);width:22px;flex:none;padding-top:3px}
+.agent h3{font-size:18px;margin-bottom:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.agent p{margin:0;font-size:14.5px;color:var(--muted)}
+.kind{font:600 10.5px var(--f-mono);padding:2px 7px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);letter-spacing:.02em}
+.agent.new{border:1.5px solid transparent;background:linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(135deg,var(--accent),var(--accent-2),var(--accent-3)) border-box}
+.agent.new .kind.hot{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--accent-ink);border-color:transparent}
+.flowline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:26px;font:600 13px var(--f-mono);color:var(--muted)}
+.flowline span{padding:6px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.flowline i{font-style:normal;color:var(--line-strong)}
+
+/* guidelines spotlight */
+.spot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:56px;align-items:center;padding:56px;border-radius:28px;position:relative;overflow:hidden;
+  background:radial-gradient(500px 300px at 100% 0%,color-mix(in srgb,var(--accent-2) 22%,transparent),transparent 70%),radial-gradient(500px 300px at 0% 100%,color-mix(in srgb,var(--accent-3) 16%,transparent),transparent 70%),var(--surface);border:1px solid var(--line)}
+@media (max-width:980px){.spot{grid-template-columns:1fr;padding:36px 26px;gap:36px}}
+.spot h2{font-size:clamp(30px,3.8vw,44px);margin:14px 0}
+.spot p{color:var(--muted);font-size:17.5px}
+.ticks{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px}
+.ticks li{display:flex;gap:10px;align-items:flex-start}
+.ticks svg{color:var(--ok);margin-top:3px}
+.gdemo{display:grid;gap:12px}
+.doc{border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden}
+.doc-h{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font:600 12px var(--f-mono);color:var(--muted)}
+.doc pre{margin:0;padding:14px 16px;font:13px/1.75 var(--f-mono);white-space:pre-wrap;color:var(--ink)}
+.doc pre em{font-style:normal;color:var(--accent);font-weight:600}
+.arrow{display:flex;justify-content:center;color:var(--accent)}
+.arrow svg{width:26px;height:26px}
+.gfind{display:grid;gap:8px;padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);font-size:14px}
+
+/* roles */
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:860px){.roles{grid-template-columns:1fr}}
+.role{padding:34px;border-radius:24px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column}
+.role .ic{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;color:#fff;margin-bottom:20px;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.role.rv .ic{background:linear-gradient(135deg,#0E9F6E,#0891B2)}
+.role .ic svg{width:26px;height:26px}
+.role h3{font-size:28px;margin-bottom:8px}
+.role > p{color:var(--muted);margin:0 0 18px}
+.role ul{list-style:none;padding:0;margin:0 0 28px;display:grid;gap:11px;flex:1}
+.role li{display:flex;gap:10px;align-items:flex-start;font-size:16px}
+.role li svg{color:var(--accent);margin-top:3px;width:18px;height:18px}
+.role.rv li svg{color:#0E9F6E}
+
+/* principles */
+.princ{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media (max-width:980px){.princ{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.princ{grid-template-columns:1fr}}
+.pr{padding:24px;border-radius:18px;border:1px solid var(--line);background:var(--surface-2)}
+.pr svg{color:var(--accent);width:26px;height:26px;margin-bottom:14px}
+.pr h3{font-size:18px;margin-bottom:6px}
+.pr p{margin:0;color:var(--muted);font-size:15px}
+
+/* cta */
+.cta{margin:120px 0 0;padding:64px 40px;border-radius:30px;text-align:center;color:#fff;position:relative;overflow:hidden;
+  background:radial-gradient(600px 300px at 20% 0%,rgba(255,255,255,.18),transparent 60%),linear-gradient(135deg,#4338CA,#7C3AED 55%,#0891B2)}
+.cta h2{font-size:clamp(32px,4.6vw,54px);max-width:18ch;margin:0 auto 14px}
+.cta p{font-size:18.5px;opacity:.88;max-width:52ch;margin:0 auto 30px}
+.cta .btn{border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.08);color:#fff}
+.cta .btn.white{background:#fff;color:#312E81;border-color:#fff}
+.cta .btn:hover{border-color:#fff}
+footer{padding:56px 0 46px;color:var(--muted);font-size:14.5px}
+.foot{display:flex;gap:20px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:28px}
+.foot a{text-decoration:none;font-weight:700} .foot a:hover{color:var(--ink)}
+
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header id="top"><div class="wrap bar">
+  <a class="brand" href="/"><span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>ReqGuard</a>
+  <nav class="links" aria-label="Sections">
+    <a href="#how">How it works</a><a href="#agents">Agents</a><a href="#guidelines">Guidelines</a><a href="#roles">Roles</a>
+  </nav>
+  <span class="spacer"></span>
+  <span id="auth-cta"><a class="btn ghost" href="/app#/login">Sign in</a> <a class="btn primary" href="/app#/signup">Get started</a></span>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap hero-grid">
+  <div>
+    <a class="badge-new" href="#guidelines"><b>New</b>Your company's guidelines, checked on every requirement</a>
+    <h1>Requirements your <span class="grad">whole team</span> can trust.</h1>
+    <p class="lede">ReqGuard reviews a Software Requirements Specification with nine agents. Deterministic rules check first, AI specialists add advice and rewrites, your company's own writing guidelines are enforced, and a human reviewer has the final word on every finding.</p>
+    <div class="ctas">
+      <a class="btn primary lg" href="/app#/signup">Create a free account <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn lg" href="#how">See how it works</a>
+    </div>
+    <div class="trust">
+      <span><svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Score from rules only</span>
+      <span><svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Nothing invented: verbatim grounding</span>
+      <span><svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Human-approved report</span>
+    </div>
+  </div>
+  <div style="position:relative">
+    <div class="mock" aria-hidden="true">
+      <div class="mock-top"><i></i><i></i><i></i><span>Student Room Booking · Review #12</span></div>
+      <div class="m-sum">
+        <div class="m-ring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--line)" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="var(--med)" stroke-width="7" stroke-linecap="round" stroke-dasharray="125 164"/></svg><b>76</b></div>
+        <div><span class="m-grade">Needs work</span><p>Two high-severity problems: passwords stored without hashing and an unmeasurable response time. Three requirements break ACME's guidelines.</p></div>
+      </div>
+      <div class="m-req">
+        <div class="m-id">REQ-05 · line 5</div>
+        <div class="m-text">Booking confirmations <span class="mk">should</span> be sent <span class="mk">quickly</span>.</div>
+        <div class="m-f">
+          <div class="m-fh"><span class="sev medium">medium</span><span class="src">Rule R1</span><span class="muted">Non-functional</span></div>
+          Vague word “quickly”: replace it with a number and a unit.
+          <div class="m-sugg">The system shall send a booking confirmation within 2 seconds for 95% of requests.</div>
+        </div>
+        <div class="m-f">
+          <div class="m-fh"><span class="sev medium">medium</span><span class="src g">Rule G1</span><span class="muted">Guidelines</span></div>
+          Uses the forbidden term “quickly”, against company guideline line 2.
+          <div class="m-btns"><span class="a">✓ Accept</span><span class="e">Edit</span><span class="r">✕ Reject</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="float f1"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span><div>Finding accepted<small>by reviewer omar_r</small></div></div>
+    <div class="float f2"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/></svg></span><div>7 company guidelines<small>4 checked automatically</small></div></div>
+  </div>
+</div></section>
+
+<div class="wrap">
+  <div class="stats reveal">
+    <div><b>9</b><span>agents in a fixed, auditable order</span></div>
+    <div><b>17</b><span>deterministic rules, incl. 4 guideline checks</span></div>
+    <div><b>0</b><span>invented requirements: every one is found word for word</span></div>
+    <div><b>100%</b><span>of findings decided by a human reviewer</span></div>
+  </div>
+</div>
+
+<section class="block" id="how"><div class="wrap">
+  <div class="sec-head reveal"><span class="eyebrow">How it works</span><h2>From a raw SRS to an approved report in four steps.</h2><p>The engineer brings the document and the company's rules. The reviewer brings judgement. ReqGuard does the tedious checking in between.</p></div>
+  <div class="steps">
+    <div class="step reveal"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M20 16v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3"/></svg></span><h3>Upload</h3><p>The engineer pastes or uploads an SRS (or types a one-line idea) together with the company's requirement guidelines.</p></div>
+    <div class="step reveal"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></span><h3>Nine agents review</h3><p>Requirements are extracted verbatim, then five reviewers check quality, security, consistency and guideline compliance in parallel.</p></div>
+    <div class="step reveal"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><h3>The reviewer decides</h3><p>The reviewer the engineer invited accepts, edits or rejects every finding. A rejection needs a written reason.</p></div>
+    <div class="step reveal"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 18.5A1.6 1.6 0 0 0 5.9 21h12.2a1.6 1.6 0 0 0 1.4-2.5L14 9V3"/></svg></span><h3>Tests &amp; report</h3><p>Given–When–Then acceptance tests are drafted for ready requirements, and a full report is exported.</p></div>
+  </div>
+</div></section>
+
+<section class="block" id="agents"><div class="wrap">
+  <div class="sec-head reveal"><span class="eyebrow">The crew</span><h2>Nine agents. One fixed order. No agent decides what happens next.</h2><p>A Python orchestrator runs every stage. Rules are the source of truth; AI findings are advisory and never change the score.</p></div>
+  <div class="agents">
+    <div class="agent reveal"><span class="n">01</span><div><h3>Idea-to-SRS <span class="kind">AI</span></h3><p>Turns a one-line idea into a first-draft SRS written in your company's style.</p></div></div>
+    <div class="agent reveal"><span class="n">02</span><div><h3>Extractor <span class="kind">AI + grounding</span></h3><p>Splits the document into requirements; Python keeps only text found word for word.</p></div></div>
+    <div class="agent reveal"><span class="n">03</span><div><h3>Functional <span class="kind">Rules + AI</span></h3><p>Actors, triggers, failure paths and testable behaviour.</p></div></div>
+    <div class="agent reveal"><span class="n">04</span><div><h3>Non-functional <span class="kind">Rules + AI</span></h3><p>Vague quality words become measurable targets with numbers and units.</p></div></div>
+    <div class="agent reveal"><span class="n">05</span><div><h3>Security <span class="kind">Rules + AI</span></h3><p>Password storage, session timeouts, personal data and missing login.</p></div></div>
+    <div class="agent reveal"><span class="n">06</span><div><h3>Consistency <span class="kind">Rules + AI</span></h3><p>Contradictions, duplicates and terms used with two meanings.</p></div></div>
+    <div class="agent new reveal"><span class="n">07</span><div><h3>Guidelines <span class="kind hot">New</span></h3><p>Checks every requirement against your company's own writing guidelines.</p></div></div>
+    <div class="agent reveal"><span class="n">08</span><div><h3>Judge <span class="kind">Rules + AI</span></h3><p>Merges, de-duplicates, ranks and scores; writes a short summary.</p></div></div>
+    <div class="agent reveal"><span class="n">09</span><div><h3>Test-writer <span class="kind">AI</span></h3><p>Drafts Given–When–Then acceptance tests once a requirement is decided.</p></div></div>
+  </div>
+  <div class="flowline reveal" aria-label="Pipeline order"><span>Idea-to-SRS</span><i>→</i><span>Extractor</span><i>→</i><span>5 reviewers in parallel</span><i>→</i><span>Judge</span><i>→</i><span>Human reviewer</span><i>→</i><span>Test-writer</span></div>
+</div></section>
+
+<section class="block" id="guidelines"><div class="wrap">
+  <div class="spot reveal">
+    <div>
+      <span class="eyebrow">Company guidelines</span>
+      <h2>Every company writes requirements its own way. ReqGuard learns yours.</h2>
+      <p>With each SRS or idea, the engineer uploads the company's requirement guidelines. They shape every stage of the review.</p>
+      <ul class="ticks">
+        <li><svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span><b>Drafts follow them.</b> The Idea-to-SRS agent writes in your company's style.</span></li>
+        <li><svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span><b>Clear rules become automatic checks.</b> Forbidden words, required wording, word limits and required openings are checked the same way every time.</span></li>
+        <li><svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span><b>The agent reads the rest.</b> The Guidelines agent cites the exact guideline each requirement breaks and proposes a compliant rewrite.</span></li>
+      </ul>
+    </div>
+    <div class="gdemo" aria-hidden="true">
+      <div class="doc"><div class="doc-h">acme-guidelines.md</div>
+<pre>1. Every requirement must use <em>"shall"</em>.
+2. Do not use <em>"quickly"</em>, <em>"fast"</em> or <em>"etc"</em>.
+3. A requirement must be at most <em>25 words</em>.
+4. Each requirement must start with <em>"The system"</em>.
+5. Every security requirement names the data it protects.</pre></div>
+      <div class="arrow"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
+      <div class="gfind">
+        <div class="m-fh"><span class="sev medium">medium</span><span class="src g">Rule G2</span><span class="muted">REQ-05</span></div>
+        <span>Does not use the required term “shall”, against company guideline line 1.</span>
+        <div class="m-fh"><span class="sev medium">medium</span><span class="src">AI advisory</span><span class="muted">REQ-02</span></div>
+        <span>Guideline “names the data it protects”: the requirement does not say which data is stored.</span>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="block" id="roles"><div class="wrap">
+  <div class="sec-head center reveal" style="text-align:center"><span class="eyebrow">Two roles</span><h2>Each person sees only their own work.</h2><p>Sign up as an engineer or a reviewer. Engineers invite reviewers to a project by username, and each side gets its own interface.</p></div>
+  <div class="roles">
+    <div class="role reveal">
+      <span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg></span>
+      <h3>Engineer</h3><p>Owns the project and the document.</p>
+      <ul>
+        <li><svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Upload an SRS or start from an idea</li>
+        <li><svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Attach the company's requirement guidelines</li>
+        <li><svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Invite reviewers by their username</li>
+        <li><svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Follow decisions and export the final report</li>
+      </ul>
+      <a class="btn primary" href="/app#/signup?role=engineer">Sign up as an engineer</a>
+    </div>
+    <div class="role rv reveal">
+      <span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+      <h3>Reviewer</h3><p>Has the final word on quality.</p>
+      <ul>
+        <li><svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>See only the projects you are invited to</li>
+        <li><svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Accept, edit or reject every finding</li>
+        <li><svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Generate and approve acceptance tests</li>
+        <li><svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Every decision is recorded under your name</li>
+      </ul>
+      <a class="btn" href="/app#/signup?role=reviewer">Sign up as a reviewer</a>
+    </div>
+  </div>
+</div></section>
+
+<section class="block"><div class="wrap">
+  <div class="sec-head reveal"><span class="eyebrow">Built to be trusted</span><h2>Design decisions you can defend.</h2></div>
+  <div class="princ">
+    <div class="pr reveal"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M5 21h14M6 7h12"/><path d="M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z"/></svg><h3>Rules decide the score</h3><p>The same document and guidelines always get the same score. AI advice is shown, never scored.</p></div>
+    <div class="pr reveal"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><h3>Verbatim grounding</h3><p>An extracted requirement that is not in the document word for word is dropped and listed.</p></div>
+    <div class="pr reveal"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h3>Data is data</h3><p>Instructions hidden in an SRS are ignored. Passwords are hashed with scrypt; sessions are HttpOnly.</p></div>
+    <div class="pr reveal"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><h3>Humans have the final word</h3><p>Export stays locked until every finding is decided, with an append-only decision history.</p></div>
+  </div>
+</div></section>
+
+<div class="wrap">
+  <section class="cta reveal">
+    <h2>Review your next SRS with ReqGuard.</h2>
+    <p>Create an account in seconds. Engineers start a project; reviewers wait for an invite.</p>
+    <div class="ctas" style="justify-content:center"><a class="btn white lg" href="/app#/signup">Create a free account</a><a class="btn lg" href="/app#/login">I already have an account</a></div>
+  </section>
+</div>
+</main>
+
+<footer><div class="wrap foot">
+  <span><b style="color:var(--ink)">ReqGuard</b> · SWE 485 · King Saud University</span>
+  <span><a href="#how">How it works</a> · <a href="#agents">Agents</a> · <a href="/app#/login">Sign in</a></span>
+</div></footer>
+
+<script>
+// Header border on scroll
+const hdr = document.getElementById("top");
+addEventListener("scroll", () => hdr.classList.toggle("scrolled", scrollY > 8), {passive: true});
+// Reveal on scroll
+const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }), {rootMargin: "0px 0px -8% 0px"}) : null;
+document.querySelectorAll(".reveal").forEach((el, i) => { if (io){ el.style.transitionDelay = (i % 4) * 70 + "ms"; io.observe(el); } else el.classList.add("in"); });
+// Already signed in? Offer the app instead of sign-in.
+fetch("/api/auth/me", {credentials: "same-origin"}).then(r => r.ok ? r.json() : null).then(u => {
+  if (!u) return;
+  const name = u.username.replace(/[&<>"']/g, "");
+  document.getElementById("auth-cta").innerHTML = `<a class="btn primary" href="/app">Open ReqGuard · ${name}</a>`;
+}).catch(() => {});
+</script>
+</body>
+</html>

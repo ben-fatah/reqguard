@@ -2,12 +2,18 @@
 from __future__ import annotations
 
 AGENT_NAMES = {"functional": "Functional", "non_functional": "Non-functional",
-               "security": "Security", "consistency": "Consistency"}
+               "security": "Security", "consistency": "Consistency", "guidelines": "Guidelines"}
 
 
 def build_report(run: dict) -> str:
-    out = [f"# ReqGuard review report (run {run['id']})", "",
+    guidelines = run.get("guidelines") or ""
+    out = [f"# ReqGuard review report (project {run['id']}: {run.get('title') or 'untitled'})", "",
            f"- Created: {run['created_at']}",
+           f"- Engineer: {run.get('owner') or 'not recorded'}",
+           f"- Reviewers: {', '.join(run.get('reviewers') or []) or 'none assigned'}",
+           (f"- Company guidelines: checked ({len([x for x in guidelines.splitlines() if x.strip()])} lines; "
+            f"{len(run.get('guideline_checks') or [])} turned into automatic checks)"
+            if guidelines else "- Company guidelines: none given"),
            f"- Source: {'idea, drafted by the Idea-to-SRS agent' if run['source_type'] == 'idea' else 'uploaded SRS'}",
            f"- Quality score: **{run['score']}/100** ({run['grade']})",
            f"- Model: {_models(run)}",
@@ -38,6 +44,8 @@ def build_report(run: dict) -> str:
             out += [f"- **{t['id']}** Given {t['given']}, when {t['when']}, then {t['then']}." for t in tests]
         out.append("")
 
+    if guidelines:
+        out += ["## Company guidelines used", "", "~~~~text", guidelines, "~~~~", ""]
     if run["dropped"]:
         out += ["## Dropped by the grounding check", ""]
         out += [f"- \"{d['text']}\" ({d['reason']})" for d in run["dropped"]] + [""]

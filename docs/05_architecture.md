@@ -6,6 +6,15 @@ Process followed (Week 7): generate two deliberately different options → evalu
 
 ---
 
+## Update v0.3 (after the project discussion)
+
+- **Nine agents.** A **Guidelines** agent joins the four specialists in the parallel stage. The engineer must give the company's requirement guidelines with every SRS or idea. They go to Idea-to-SRS, the Extractor and the Guidelines agent; G1–G4 are deterministic guideline checks (ADR-006).
+- **Accounts and projects.** Username/password accounts with one role each (Engineer or Reviewer), cookie sessions, sign-out. A run is a project owned by its engineer, who assigns reviewers by username; each user sees only their own projects (ADR-007).
+- **Web:** landing page at `/`, the app at `/app`.
+- **Hosting:** Render Blueprint (`render.yaml`), one web service with SQLite (ADR-008).
+
+The tables below are updated for v0.3; the C4 diagrams still show v0.2.
+
 ## Current architecture (v0.2, DevAI)
 
 Sections 1–5 below are the M1 design record and are kept unchanged as history. This section describes what is built today. The file-by-file guide and the algorithms are in [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -16,7 +25,7 @@ Sections 1–5 below are the M1 design record and are kept unchanged as history.
 - The UI is a single page served by FastAPI (not Jinja2/HTMX), and persistence is plain `sqlite3` in `store.py` (not SQLAlchemy).
 - The score counts rule findings only, and the grade has a gate on high-severity rule findings (ADR-005).
 
-### The eight agents
+### The nine agents
 
 | # | Agent | Job | Input → output (validated JSON) | Deterministic guard (Python) | DevAI agent / flow |
 |---|---|---|---|---|---|
@@ -26,10 +35,11 @@ Sections 1–5 below are the M1 design record and are kept unchanged as history.
 | 4 | Non-functional | Measurable quality targets | same | Rules R1, R5 | `reqguard-non_functional` |
 | 5 | Security | Passwords, sessions, personal data, authentication | same | Rules S1–S3, S4 (document level) | `reqguard-security` |
 | 6 | Consistency | Conflicts and duplicates between requirements | same | Rules C1, C2 | `reqguard-consistency` |
-| 7 | Judge | 2–4 sentence summary for the reviewer | ranked findings + score → `{summary}` | Merge, dedupe, rank, rule-only score and grade gate are plain Python; plain summary if the AI fails | `reqguard-judge` |
-| 8 | Test-writer | Given–When–Then acceptance tests | approved requirement texts → `{tests[{req_id, given, when, then}]}` | Each test needs all four fields and a real requirement ID | `reqguard-test_writer` |
+| 7 | Guidelines | Compliance with the engineer's company guidelines | guidelines + requirements + rule findings → `{findings[…]}` | Rules G1–G4, parsed from checkable guideline lines (ADR-006) | `reqguard-guidelines` |
+| 8 | Judge | 2–4 sentence summary for the reviewer | ranked findings + score → `{summary}` | Merge, dedupe, rank, rule-only score and grade gate are plain Python; plain summary if the AI fails | `reqguard-judge` |
+| 9 | Test-writer | Given–When–Then acceptance tests | approved requirement texts → `{tests[{req_id, given, when, then}]}` | Each test needs all four fields and a real requirement ID | `reqguard-test_writer` |
 
-The specialists (3–6) run in parallel. Every agent gets one retry with its validation errors. No agent writes to the database or chooses the next step; the orchestrator's order is fixed.
+The specialists (3–7) run in parallel; the Guidelines agent (7) runs when guidelines are given, which the web API requires. Every agent gets one retry with its validation errors. No agent writes to the database or chooses the next step; the orchestrator's order is fixed.
 
 ### DevAI flow integration
 

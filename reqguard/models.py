@@ -9,7 +9,7 @@ Source = Literal["rule", "ai"]
 Kind = Literal["functional", "non_functional"]
 
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
-AGENTS = ("functional", "non_functional", "security", "consistency")
+AGENTS = ("functional", "non_functional", "security", "consistency", "guidelines")
 
 
 @dataclass
@@ -23,7 +23,7 @@ class Requirement:
 @dataclass
 class Finding:
     req_id: str | None        # None = document-level finding
-    agent: str                # functional | non_functional | security | consistency
+    agent: str                # functional | non_functional | security | consistency | guidelines
     source: Source            # rule | ai
     severity: Severity
     problem: str
@@ -68,6 +68,7 @@ class RunResult:
     summary: str
     usage: list[Usage]
     errors: list[str]
+    guidelines: str = ""      # the company guidelines the run was checked against ("" = none given)
 
     def to_dict(self) -> dict:
         return asdict(self)

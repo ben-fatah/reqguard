@@ -140,3 +140,48 @@ def test_ai_findings_do_not_change_the_score():
     assert (extra.score, extra.grade) == (plain.score, plain.grade)
     rules = lambda r: sorted((f.req_id, f.rule_id) for f in r.findings if f.source == "rule")
     assert rules(extra) == rules(plain)
+
+
+GUIDELINES = ('1. Every requirement must use "shall".\n'
+              '2. Do not use "quickly".\n')
+
+
+def test_guidelines_add_the_ninth_agent():
+    r = Orchestrator(MockLLM()).review(text=BENCH, guidelines=GUIDELINES)
+    assert "guidelines" in {u.agent for u in r.usage} and r.guidelines == GUIDELINES.strip()
+    g = [f for f in r.findings if f.agent == "guidelines"]
+    assert g and all(f.rule_id in ("G1", "G2") and f.source == "rule" for f in g)
+    plain = Orchestrator(MockLLM()).review(text=BENCH)
+    assert "guidelines" not in {u.agent for u in plain.usage}
+    assert r.score <= plain.score          # guideline rule findings are scored like the other rules
+
+
+def test_guidelines_reach_extractor_and_idea_agents():
+    class Spy(MockLLM):
+        def __init__(self):
+            super().__init__()
+            self.messages = {}
+
+        def complete(self, system, user, *, agent):
+            self.messages[agent] = user
+            return super().complete(system, user, agent=agent)
+
+    spy = Spy()
+    Orchestrator(spy).review(idea="A room booking app", guidelines=GUIDELINES)
+    assert json.loads(spy.messages["idea_to_srs"])["guidelines"] == GUIDELINES.strip()
+    assert spy.messages["extractor"].startswith("<guidelines>\n" + GUIDELINES.strip())
+    assert json.loads(spy.messages["guidelines"])["guidelines"] == GUIDELINES.strip()
+
+
+def test_guidelines_agent_outage_keeps_guideline_rule_findings():
+    full = Orchestrator(MockLLM()).review(text=BENCH, guidelines=GUIDELINES)
+    down = Orchestrator(MockLLM(fail_agents={"guidelines"})).review(text=BENCH, guidelines=GUIDELINES)
+    key = lambda r: sorted((f.req_id, f.rule_id) for f in r.findings if f.agent == "guidelines")
+    assert key(down) == key(full) and any(e.startswith("guidelines:") for e in down.errors)
+
+
+def test_guidelines_must_be_english_and_bounded():
+    with pytest.raises(PipelineError, match="company guidelines"):
+        Orchestrator(MockLLM()).review(text=BENCH, guidelines="يجب استخدام كلمة يجب في كل متطلب.")
+    with pytest.raises(PipelineError, match="100 KB"):
+        Orchestrator(MockLLM()).review(text=BENCH, guidelines="a" * 100_001)

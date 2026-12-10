@@ -66,6 +66,23 @@ def _rewrite(text: str, rule_id: str | None) -> str:
     return text
 
 
+_FORBIDDEN = re.compile(r'forbidden term ((?:"[^"]+"(?:, )?)+)')
+
+
+def _guideline_rewrite(text: str, rule_id: str, problem: str) -> str | None:
+    """Template rewrite for a G-rule; None when no safe rewrite exists (G3, G4)."""
+    if rule_id == "G1":
+        m = _FORBIDDEN.search(problem)
+        out = text
+        for term in re.findall(r'"([^"]+)"', m.group(1) if m else ""):
+            out = re.sub(rf"(?<![A-Za-z]){re.escape(term)}(?![A-Za-z])", "[approved term]", out, flags=re.IGNORECASE)
+        return out if out != text else None
+    if rule_id == "G2" and '"shall"' in problem:
+        out = _shall(text)
+        return out if out != text else None
+    return None
+
+
 def _respond(agent: str, user: str) -> dict:
     if agent == "idea_to_srs":
         idea = json.loads(user).get("idea", "").strip().rstrip(".")
@@ -89,7 +106,7 @@ def _respond(agent: str, user: str) -> dict:
             if text and not text.startswith("#") and _REQ_LINE.search(text):
                 reqs.append({"text": text, "line": i})
         return {"requirements": reqs}
-    if agent in ("functional", "non_functional", "security", "consistency"):
+    if agent in ("functional", "non_functional", "security", "consistency", "guidelines"):
         payload = json.loads(user)
         texts = {r["id"]: r["text"] for r in payload.get("requirements", [])}
         out = []
@@ -101,6 +118,10 @@ def _respond(agent: str, user: str) -> dict:
             elif rule in ("C1", "C2"):
                 out.append({"req_id": rid, "rule_id": rule, "problem": f["problem"], "severity": "medium",
                             "suggestion": "Agree one value with the stakeholder and use it in every related requirement."})
+            elif rule and rule.startswith("G"):
+                if rid in texts:
+                    out.append({"req_id": rid, "rule_id": rule, "problem": f["problem"], "severity": "medium",
+                                "suggestion": _guideline_rewrite(texts[rid], rule, f["problem"])})
             elif rid in texts:
                 out.append({"req_id": rid, "rule_id": rule, "problem": f["problem"], "severity": "medium",
                             "suggestion": _rewrite(texts[rid], rule)})

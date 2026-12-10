@@ -1,5 +1,7 @@
 # ReqGuard — Project guide
 
+> **v0.3 update.** Since this guide was written, ReqGuard gained a ninth agent (Guidelines, ADR-006), username/password accounts with per-project reviewer assignment (ADR-007), a landing page at `/` (the app moved to `/app`) and a Render deployment (ADR-008). Section 1 is updated. Later sections still describe v0.2 and do not cover these changes: for the new API see `reqguard/api.py` and the README sections "Accounts and projects" and "Deploy on Render".
+
 A complete description of ReqGuard **as the code is today** (version 0.2.0). It is written so that you can understand the whole system without opening the code. Every code quote is copied from the repository and labelled `file:line`. Every JSON example in Section 3 and Section 4 was recorded from a real run through DevAI on 10 November 2026 with the model `anthropic/claude-haiku-4.5`. Long texts are shortened with `…` and marked as shortened.
 
 Related documents: [README.md](../README.md) (quick start), [ARCHITECTURE.md](ARCHITECTURE.md) (shorter technical guide), [05_architecture.md](05_architecture.md) (M1 design history), [adr/](adr/) (design decisions).
@@ -13,14 +15,14 @@ Related documents: [README.md](../README.md) (quick start), [ARCHITECTURE.md](AR
 **The problem.** A *Software Requirements Specification* (SRS) is the document that lists what a system must do ("The system shall …"). Requirements that are vague ("fast"), incomplete (no failure path), insecure ("passwords shall be stored") or contradictory cause rework later, when they are expensive to fix. Reviewing an SRS by hand is slow and inconsistent.
 
 **Who uses it.** Two roles:
-- the **Engineer** pastes or uploads an SRS (or types a project idea) and starts a review, then exports the report;
+- the **Engineer** pastes or uploads an SRS (or types a project idea) together with the company's requirement guidelines, starts a review, invites reviewers, then exports the report;
 - the **Reviewer** decides every finding (accept, edit or reject) and every generated acceptance test.
 
-There is no password login. The role is sent in an `X-Role` HTTP header that the web page sets from a switch in its top bar (a course-demo simplification; see Section 12).
+Since v0.3, each person signs up with a username, a password and one of the two roles, and signs in to a session cookie. An engineer sees only the projects they created and adds reviewers to a project by username; a reviewer sees only the projects they were added to (ADR-007). In v0.2, described in the rest of this guide, the role was an `X-Role` header set from a switch in the top bar.
 
 **What it does.** ReqGuard is a *multi-agent* system. An *agent* here means one language-model (LLM) call with its own instructions, a fixed JSON output shape, and a Python *validator* that rejects malformed output. A fixed Python *orchestrator* runs the agents in a set order; no agent decides what happens next. Deterministic Python code (the *rules*, the *grounding check*, the *judge* arithmetic) does everything that must be exact and repeatable. The AI only adds advice and rewrites, which are labelled *AI advisory*. A human decides everything.
 
-**The eight agents.**
+**The nine agents.**
 
 | # | Agent | Job | Input (what Python sends) | Output JSON shape (what the model must return) | Python guard |
 |---|---|---|---|---|---|
@@ -30,10 +32,11 @@ There is no password login. The role is sent in an `X-Role` HTTP header that the
 | 4 | Non-functional | Measurable quality targets | same as 3 | same as 3 | Rules R1, R5; same validation. |
 | 5 | Security | Passwords, sessions, personal data, authentication | same as 3 | same as 3 | Rules S1, S2, S3, S4; same validation. |
 | 6 | Consistency | Conflicts and duplicates between requirements | same as 3 | same as 3, plus `related` | Rules C1, C2; same validation. |
-| 7 | Judge | 2–4 sentence summary for the reviewer | `{"score", "requirements", "findings": [...]}` | `{"summary": "…"}` | Merge, de-duplicate, rank, score and grade are plain Python. If the AI fails, a plain summary is generated. |
-| 8 | Test-writer | Given–When–Then acceptance tests | `{"requirements": [{"id", "text"}]}` | `{"tests": [{"req_id", "given", "when", "then"}]}` | Every test needs all four fields; tests for unknown requirement IDs are dropped. |
+| 7 | Guidelines | Check every requirement against the company's guidelines | `{"guidelines": "<text>", "requirements": [...], "rule_findings": [...]}` | same as 3 (`req_id` may be null for a whole-document guideline) | Rules G1–G4 (forbidden term, required term, word limit, required opening) are parsed from the guideline lines that follow a checkable form and run first; same validation. |
+| 8 | Judge | 2–4 sentence summary for the reviewer | `{"score", "requirements", "findings": [...]}` | `{"summary": "…"}` | Merge, de-duplicate, rank, score and grade are plain Python. If the AI fails, a plain summary is generated. |
+| 9 | Test-writer | Given–When–Then acceptance tests | `{"requirements": [{"id", "text"}]}` | `{"tests": [{"req_id", "given", "when", "then"}]}` | Every test needs all four fields; tests for unknown requirement IDs are dropped. |
 
-Agents 3–6 are the *specialists*. They run in parallel. With `REQGUARD_LLM=devai`, each agent runs as a DevAI agent `reqguard-<name>` inside a DevAI flow `reqguard-<name>` on the user's own machine (Section 6).
+Agents 3–7 are the *specialists*. They run in parallel; Guidelines (7) runs when guidelines are given, which the web app requires. The guidelines are also passed to Idea-to-SRS (so the draft follows them) and to the Extractor (only to decide what counts as a requirement). With `REQGUARD_LLM=devai`, each agent runs as a DevAI agent `reqguard-<name>` inside a DevAI flow `reqguard-<name>` on the user's own machine (Section 6).
 
 ---
 
